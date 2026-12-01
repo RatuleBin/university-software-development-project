@@ -1,8 +1,8 @@
 <?php
 /**
- * Main CampusFlow dashboard template.
+ * Northstar University department dashboard.
  *
- * @package CampusFlow
+ * @package Northstar_Departments
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="theme-color" content="#20283b">
-	<meta name="description" content="CampusFlow student management dashboard for university administrators.">
+	<meta name="theme-color" content="#20283a">
+	<meta name="description" content="University department management dashboard for academic teams and campus administrators.">
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>

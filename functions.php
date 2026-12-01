@@ -1,214 +1,202 @@
 <?php
 /**
- * CampusFlow student management theme setup and REST API.
+ * Northstar University department management theme setup and data API.
  *
- * @package CampusFlow
+ * @package Northstar_Departments
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function campusflow_setup() {
+function northstar_departments_setup() {
 	add_theme_support( 'title-tag' );
 	add_theme_support( 'post-thumbnails' );
 	add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script' ) );
 }
-add_action( 'after_setup_theme', 'campusflow_setup' );
+add_action( 'after_setup_theme', 'northstar_departments_setup' );
 
-function campusflow_register_student_type() {
+function northstar_departments_register_type() {
 	register_post_type(
-		'campusflow_student',
+		'university_department',
 		array(
 			'labels' => array(
-				'name'          => 'Students',
-				'singular_name' => 'Student',
-				'add_new_item'  => 'Add student record',
-				'edit_item'     => 'Edit student record',
+				'name'          => 'Departments',
+				'singular_name' => 'Department',
+				'add_new_item'  => 'Add department',
+				'edit_item'     => 'Edit department',
 			),
-			'public'             => false,
-			'show_ui'            => true,
-			'show_in_rest'       => true,
-			'show_in_menu'       => true,
-			'menu_icon'          => 'dashicons-welcome-learn-more',
-			'supports'           => array( 'title' ),
-			'capability_type'    => 'post',
-			'map_meta_cap'       => true,
+			'public'              => false,
+			'show_ui'             => true,
+			'show_in_rest'        => true,
+			'show_in_menu'        => true,
+			'menu_icon'           => 'dashicons-building',
+			'supports'            => array( 'title' ),
+			'capability_type'     => 'post',
+			'map_meta_cap'        => true,
 			'exclude_from_search' => true,
 		)
 	);
 }
-add_action( 'init', 'campusflow_register_student_type' );
+add_action( 'init', 'northstar_departments_register_type' );
 
-function campusflow_enqueue_assets() {
+function northstar_departments_assets() {
 	$version = wp_get_theme()->get( 'Version' );
-	wp_enqueue_style( 'campusflow-fonts', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap', array(), null );
-	wp_enqueue_style( 'campusflow-theme', get_stylesheet_uri(), array( 'campusflow-fonts' ), $version );
-	wp_enqueue_script( 'campusflow-app', get_template_directory_uri() . '/app.js', array(), $version, true );
+	wp_enqueue_style( 'northstar-department-fonts', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap', array(), null );
+	wp_enqueue_style( 'northstar-departments', get_stylesheet_uri(), array( 'northstar-department-fonts' ), $version );
+	wp_enqueue_script( 'northstar-departments', get_template_directory_uri() . '/app.js', array(), $version, true );
 	wp_add_inline_script(
-		'campusflow-app',
-		'window.CampusFlowConfig = ' . wp_json_encode(
+		'northstar-departments',
+		'window.UniDeptConfig = ' . wp_json_encode(
 			array(
-				'apiUrl'     => esc_url_raw( rest_url( 'campusflow/v1/students' ) ),
-				'nonce'      => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-				'canManage'  => current_user_can( 'edit_posts' ),
+				'apiUrl'    => esc_url_raw( rest_url( 'northstar/v1/departments' ) ),
+				'nonce'     => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+				'canManage' => current_user_can( 'edit_posts' ),
 			)
 		) . ';',
 		'before'
 	);
 }
-add_action( 'wp_enqueue_scripts', 'campusflow_enqueue_assets' );
+add_action( 'wp_enqueue_scripts', 'northstar_departments_assets' );
 
-function campusflow_register_rest_routes() {
+function northstar_departments_register_routes() {
 	register_rest_route(
-		'campusflow/v1',
-		'/students',
+		'northstar/v1',
+		'/departments',
 		array(
 			array(
 				'methods'             => WP_REST_Server::READABLE,
-				'callback'            => 'campusflow_get_students',
-				'permission_callback' => 'campusflow_can_manage_students',
+				'callback'            => 'northstar_departments_list',
+				'permission_callback' => 'northstar_departments_can_manage',
 			),
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
-				'callback'            => 'campusflow_create_student',
-				'permission_callback' => 'campusflow_can_manage_students',
+				'callback'            => 'northstar_departments_create',
+				'permission_callback' => 'northstar_departments_can_manage',
 			),
 		)
 	);
 	register_rest_route(
-		'campusflow/v1',
-		'/students/(?P<id>\d+)',
+		'northstar/v1',
+		'/departments/(?P<id>\d+)',
 		array(
 			array(
 				'methods'             => WP_REST_Server::EDITABLE,
-				'callback'            => 'campusflow_update_student',
-				'permission_callback' => 'campusflow_can_manage_students',
+				'callback'            => 'northstar_departments_update',
+				'permission_callback' => 'northstar_departments_can_manage',
 			),
 			array(
 				'methods'             => WP_REST_Server::DELETABLE,
-				'callback'            => 'campusflow_delete_student',
-				'permission_callback' => 'campusflow_can_manage_students',
+				'callback'            => 'northstar_departments_delete',
+				'permission_callback' => 'northstar_departments_can_manage',
 			),
 		)
 	);
 }
-add_action( 'rest_api_init', 'campusflow_register_rest_routes' );
+add_action( 'rest_api_init', 'northstar_departments_register_routes' );
 
-function campusflow_can_manage_students() {
+function northstar_departments_can_manage() {
 	return current_user_can( 'edit_posts' );
 }
 
-function campusflow_student_payload( $post ) {
+function northstar_department_record( $post ) {
 	return array(
-		'id'        => (int) $post->ID,
-		'studentId' => (string) get_post_meta( $post->ID, '_campusflow_student_id', true ),
-		'name'      => (string) get_the_title( $post ),
-		'email'     => (string) get_post_meta( $post->ID, '_campusflow_email', true ),
-		'program'   => (string) get_post_meta( $post->ID, '_campusflow_program', true ),
-		'year'      => (int) get_post_meta( $post->ID, '_campusflow_year', true ),
-		'status'    => (string) get_post_meta( $post->ID, '_campusflow_status', true ),
-		'gpa'       => (float) get_post_meta( $post->ID, '_campusflow_gpa', true ),
+		'id'       => (int) $post->ID,
+		'code'     => (string) get_post_meta( $post->ID, '_northstar_code', true ),
+		'name'     => get_the_title( $post ),
+		'school'   => (string) get_post_meta( $post->ID, '_northstar_school', true ),
+		'dean'     => (string) get_post_meta( $post->ID, '_northstar_dean', true ),
+		'faculty'  => (int) get_post_meta( $post->ID, '_northstar_faculty', true ),
+		'programs' => (int) get_post_meta( $post->ID, '_northstar_programs', true ),
+		'budget'   => (float) get_post_meta( $post->ID, '_northstar_budget', true ),
+		'status'   => (string) get_post_meta( $post->ID, '_northstar_status', true ),
+		'email'    => (string) get_post_meta( $post->ID, '_northstar_email', true ),
+		'office'   => (string) get_post_meta( $post->ID, '_northstar_office', true ),
 	);
 }
 
-function campusflow_get_students() {
+function northstar_departments_list() {
 	$posts = get_posts(
 		array(
-			'post_type'      => 'campusflow_student',
+			'post_type'      => 'university_department',
 			'post_status'    => 'publish',
 			'posts_per_page' => 500,
 			'orderby'        => 'title',
 			'order'          => 'ASC',
 		)
 	);
-	return rest_ensure_response( array_map( 'campusflow_student_payload', $posts ) );
+	return rest_ensure_response( array_map( 'northstar_department_record', $posts ) );
 }
 
-function campusflow_validate_student( $request, $post_id = 0 ) {
-	$name       = sanitize_text_field( $request->get_param( 'name' ) );
-	$student_id = sanitize_text_field( $request->get_param( 'studentId' ) );
-	$email      = sanitize_email( $request->get_param( 'email' ) );
-	$program    = sanitize_text_field( $request->get_param( 'program' ) );
-	$year       = absint( $request->get_param( 'year' ) );
-	$status     = sanitize_text_field( $request->get_param( 'status' ) );
-	$gpa        = (float) $request->get_param( 'gpa' );
-	$statuses   = array( 'Active', 'At risk', 'On leave' );
-	if ( '' === $name || '' === $student_id || ! is_email( $email ) ) {
-		return new WP_Error( 'campusflow_invalid_student', 'Enter a student name, ID, and valid email address.', array( 'status' => 400 ) );
+function northstar_departments_validate( $request, $exclude_id = 0 ) {
+	$name     = sanitize_text_field( $request->get_param( 'name' ) );
+	$code     = strtoupper( sanitize_text_field( $request->get_param( 'code' ) ) );
+	$school   = sanitize_text_field( $request->get_param( 'school' ) );
+	$dean     = sanitize_text_field( $request->get_param( 'dean' ) );
+	$faculty  = absint( $request->get_param( 'faculty' ) );
+	$programs = absint( $request->get_param( 'programs' ) );
+	$budget   = (float) $request->get_param( 'budget' );
+	$status   = sanitize_text_field( $request->get_param( 'status' ) );
+	$email    = sanitize_email( $request->get_param( 'email' ) );
+	$office   = sanitize_text_field( $request->get_param( 'office' ) );
+	if ( '' === $name || '' === $code || '' === $school || '' === $dean ) {
+		return new WP_Error( 'northstar_required_fields', 'Department name, code, school, and dean/chair are required.', array( 'status' => 400 ) );
 	}
-	if ( $year < 1 || $year > 8 || ! in_array( $status, $statuses, true ) || $gpa < 0 || $gpa > 4 ) {
-		return new WP_Error( 'campusflow_invalid_details', 'Check the year, student status, and GPA values.', array( 'status' => 400 ) );
+	if ( ! in_array( $status, array( 'Active', 'Review', 'Paused' ), true ) || $budget < 0 || ( '' !== $email && ! is_email( $email ) ) ) {
+		return new WP_Error( 'northstar_invalid_fields', 'Check the department status, budget, or contact email.', array( 'status' => 400 ) );
 	}
 	$duplicates = get_posts(
 		array(
-			'post_type'      => 'campusflow_student',
+			'post_type'      => 'university_department',
 			'post_status'    => array( 'publish', 'draft', 'private' ),
 			'posts_per_page' => 1,
-			'post__not_in'   => $post_id ? array( $post_id ) : array(),
-			'meta_key'       => '_campusflow_student_id',
-			'meta_value'     => $student_id,
+			'post__not_in'   => $exclude_id ? array( $exclude_id ) : array(),
+			'meta_key'       => '_northstar_code',
+			'meta_value'     => $code,
 		)
 	);
 	if ( $duplicates ) {
-		return new WP_Error( 'campusflow_duplicate_id', 'That student ID is already in use.', array( 'status' => 409 ) );
+		return new WP_Error( 'northstar_duplicate_code', 'That department code is already in use.', array( 'status' => 409 ) );
 	}
-	return array(
-		'name'      => $name,
-		'studentId' => $student_id,
-		'email'     => $email,
-		'program'   => $program,
-		'year'      => $year,
-		'status'    => $status,
-		'gpa'       => round( $gpa, 2 ),
-	);
+	return compact( 'name', 'code', 'school', 'dean', 'faculty', 'programs', 'budget', 'status', 'email', 'office' );
 }
 
-function campusflow_save_student( $student, $post_id = 0 ) {
-	$post_data = array(
-		'post_type'   => 'campusflow_student',
+function northstar_departments_save( $record, $post_id = 0 ) {
+	$post = array(
+		'post_type'   => 'university_department',
 		'post_status' => 'publish',
-		'post_title'  => $student['name'],
+		'post_title'  => $record['name'],
 	);
 	if ( $post_id ) {
-		$post_data['ID'] = $post_id;
+		$post['ID'] = $post_id;
 	}
-	$saved_id = wp_insert_post( $post_data, true );
+	$saved_id = wp_insert_post( $post, true );
 	if ( is_wp_error( $saved_id ) ) {
 		return $saved_id;
 	}
-	update_post_meta( $saved_id, '_campusflow_student_id', $student['studentId'] );
-	update_post_meta( $saved_id, '_campusflow_email', $student['email'] );
-	update_post_meta( $saved_id, '_campusflow_program', $student['program'] );
-	update_post_meta( $saved_id, '_campusflow_year', $student['year'] );
-	update_post_meta( $saved_id, '_campusflow_status', $student['status'] );
-	update_post_meta( $saved_id, '_campusflow_gpa', $student['gpa'] );
-	return rest_ensure_response( campusflow_student_payload( get_post( $saved_id ) ) );
-}
-
-function campusflow_create_student( WP_REST_Request $request ) {
-	$student = campusflow_validate_student( $request );
-	if ( is_wp_error( $student ) ) {
-		return $student;
+	foreach ( array( 'code', 'school', 'dean', 'faculty', 'programs', 'budget', 'status', 'email', 'office' ) as $field ) {
+		update_post_meta( $saved_id, '_northstar_' . $field, $record[ $field ] );
 	}
-	return campusflow_save_student( $student );
+	return rest_ensure_response( northstar_department_record( get_post( $saved_id ) ) );
 }
 
-function campusflow_update_student( WP_REST_Request $request ) {
+function northstar_departments_create( WP_REST_Request $request ) {
+	$record = northstar_departments_validate( $request );
+	return is_wp_error( $record ) ? $record : northstar_departments_save( $record );
+}
+
+function northstar_departments_update( WP_REST_Request $request ) {
 	$post = get_post( absint( $request['id'] ) );
-	if ( ! $post || 'campusflow_student' !== $post->post_type ) {
-		return new WP_Error( 'campusflow_not_found', 'Student record not found.', array( 'status' => 404 ) );
+	if ( ! $post || 'university_department' !== $post->post_type ) {
+		return new WP_Error( 'northstar_not_found', 'Department record not found.', array( 'status' => 404 ) );
 	}
-	$student = campusflow_validate_student( $request, $post->ID );
-	if ( is_wp_error( $student ) ) {
-		return $student;
-	}
-	return campusflow_save_student( $student, $post->ID );
+	$record = northstar_departments_validate( $request, $post->ID );
+	return is_wp_error( $record ) ? $record : northstar_departments_save( $record, $post->ID );
 }
 
-function campusflow_delete_student( WP_REST_Request $request ) {
+function northstar_departments_delete( WP_REST_Request $request ) {
 	$post = get_post( absint( $request['id'] ) );
-	if ( ! $post || 'campusflow_student' !== $post->post_type ) {
-		return new WP_Error( 'campusflow_not_found', 'Student record not found.', array( 'status' => 404 ) );
+	if ( ! $post || 'university_department' !== $post->post_type ) {
+		return new WP_Error( 'northstar_not_found', 'Department record not found.', array( 'status' => 404 ) );
 	}
 	wp_delete_post( $post->ID, true );
 	return rest_ensure_response( array( 'deleted' => true ) );
