@@ -1,10 +1,9 @@
 <?php
 /**
- * Sortly Waste Guide theme functions.
+ * Sortly Waste Guide theme setup and assets.
  *
  * @package Sortly_Waste_Guide
  */
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
