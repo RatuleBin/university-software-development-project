@@ -1,162 +1,215 @@
 <?php
 /**
- * Sortly Waste Guide setup, admin settings, and image-classification API.
+ * CampusFlow student management theme setup and REST API.
  *
- * @package Sortly_Waste_Guide
+ * @package CampusFlow
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function sortly_waste_guide_setup() {
+function campusflow_setup() {
 	add_theme_support( 'title-tag' );
-	add_theme_support( 'responsive-embeds' );
+	add_theme_support( 'post-thumbnails' );
 	add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script' ) );
 }
-add_action( 'after_setup_theme', 'sortly_waste_guide_setup' );
+add_action( 'after_setup_theme', 'campusflow_setup' );
 
-function sortly_waste_guide_assets() {
-	$theme_version = wp_get_theme()->get( 'Version' );
-	wp_enqueue_style( 'sortly-google-fonts', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap', array(), null );
-	wp_enqueue_style( 'sortly-waste-guide', get_stylesheet_uri(), array( 'sortly-google-fonts' ), $theme_version );
-	wp_enqueue_script( 'sortly-waste-guide', get_template_directory_uri() . '/app.js', array(), $theme_version, true );
+function campusflow_register_student_type() {
+	register_post_type(
+		'campusflow_student',
+		array(
+			'labels' => array(
+				'name'          => 'Students',
+				'singular_name' => 'Student',
+				'add_new_item'  => 'Add student record',
+				'edit_item'     => 'Edit student record',
+			),
+			'public'             => false,
+			'show_ui'            => true,
+			'show_in_rest'       => true,
+			'show_in_menu'       => true,
+			'menu_icon'          => 'dashicons-welcome-learn-more',
+			'supports'           => array( 'title' ),
+			'capability_type'    => 'post',
+			'map_meta_cap'       => true,
+			'exclude_from_search' => true,
+		)
+	);
+}
+add_action( 'init', 'campusflow_register_student_type' );
+
+function campusflow_enqueue_assets() {
+	$version = wp_get_theme()->get( 'Version' );
+	wp_enqueue_style( 'campusflow-fonts', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap', array(), null );
+	wp_enqueue_style( 'campusflow-theme', get_stylesheet_uri(), array( 'campusflow-fonts' ), $version );
+	wp_enqueue_script( 'campusflow-app', get_template_directory_uri() . '/app.js', array(), $version, true );
 	wp_add_inline_script(
-		'sortly-waste-guide',
-		'window.SortlyConfig = ' . wp_json_encode(
+		'campusflow-app',
+		'window.CampusFlowConfig = ' . wp_json_encode(
 			array(
-				'classifyUrl' => esc_url_raw( rest_url( 'sortly/v1/classify' ) ),
-				'aiEnabled'  => (bool) get_option( 'sortly_ai_api_key' ),
+				'apiUrl'     => esc_url_raw( rest_url( 'campusflow/v1/students' ) ),
+				'nonce'      => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+				'canManage'  => current_user_can( 'edit_posts' ),
 			)
 		) . ';',
 		'before'
 	);
 }
-add_action( 'wp_enqueue_scripts', 'sortly_waste_guide_assets' );
+add_action( 'wp_enqueue_scripts', 'campusflow_enqueue_assets' );
 
-function sortly_waste_guide_settings_page() {
-	add_options_page( 'Sortly AI Settings', 'Sortly AI', 'manage_options', 'sortly-ai-settings', 'sortly_waste_guide_render_settings' );
-}
-add_action( 'admin_menu', 'sortly_waste_guide_settings_page' );
-
-function sortly_waste_guide_register_settings() {
-	register_setting( 'sortly_ai_settings', 'sortly_ai_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
-	register_setting( 'sortly_ai_settings', 'sortly_ai_endpoint', array( 'sanitize_callback' => 'esc_url_raw' ) );
-	register_setting( 'sortly_ai_settings', 'sortly_ai_model', array( 'sanitize_callback' => 'sanitize_text_field' ) );
-}
-add_action( 'admin_init', 'sortly_waste_guide_register_settings' );
-
-function sortly_waste_guide_render_settings() {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		return;
-	}
-	?>
-	<div class="wrap">
-		<h1>Sortly AI classification</h1>
-		<p>Connect an OpenAI-compatible vision API. The secret key stays in WordPress and is never sent to visitors' browsers.</p>
-		<form method="post" action="options.php">
-			<?php settings_fields( 'sortly_ai_settings' ); ?>
-			<table class="form-table" role="presentation">
-				<tr><th scope="row"><label for="sortly_ai_endpoint">API endpoint</label></th><td><input class="regular-text" type="url" id="sortly_ai_endpoint" name="sortly_ai_endpoint" value="<?php echo esc_attr( get_option( 'sortly_ai_endpoint', 'https://api.openai.com/v1/chat/completions' ) ); ?>"><p class="description">Must be an HTTPS chat-completions endpoint that accepts image input.</p></td></tr>
-				<tr><th scope="row"><label for="sortly_ai_model">Vision model</label></th><td><input class="regular-text" type="text" id="sortly_ai_model" name="sortly_ai_model" value="<?php echo esc_attr( get_option( 'sortly_ai_model', 'gpt-4o-mini' ) ); ?>"></td></tr>
-				<tr><th scope="row"><label for="sortly_ai_api_key">API key</label></th><td><input class="regular-text" autocomplete="new-password" type="password" id="sortly_ai_api_key" name="sortly_ai_api_key" value="<?php echo esc_attr( get_option( 'sortly_ai_api_key', '' ) ); ?>"><p class="description">Keep this secret. API usage may incur charges from your provider.</p></td></tr>
-			</table>
-			<?php submit_button(); ?>
-		</form>
-	</div>
-	<?php
-}
-
-function sortly_waste_guide_register_api() {
+function campusflow_register_rest_routes() {
 	register_rest_route(
-		'sortly/v1',
-		'/classify',
+		'campusflow/v1',
+		'/students',
 		array(
-			'methods'             => 'POST',
-			'callback'            => 'sortly_waste_guide_classify',
-			'permission_callback' => '__return_true',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => 'campusflow_get_students',
+				'permission_callback' => 'campusflow_can_manage_students',
+			),
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => 'campusflow_create_student',
+				'permission_callback' => 'campusflow_can_manage_students',
+			),
+		)
+	);
+	register_rest_route(
+		'campusflow/v1',
+		'/students/(?P<id>\d+)',
+		array(
+			array(
+				'methods'             => WP_REST_Server::EDITABLE,
+				'callback'            => 'campusflow_update_student',
+				'permission_callback' => 'campusflow_can_manage_students',
+			),
+			array(
+				'methods'             => WP_REST_Server::DELETABLE,
+				'callback'            => 'campusflow_delete_student',
+				'permission_callback' => 'campusflow_can_manage_students',
+			),
 		)
 	);
 }
-add_action( 'rest_api_init', 'sortly_waste_guide_register_api' );
+add_action( 'rest_api_init', 'campusflow_register_rest_routes' );
 
-function sortly_waste_guide_classify( WP_REST_Request $request ) {
-	$api_key = trim( (string) get_option( 'sortly_ai_api_key', '' ) );
-	if ( '' === $api_key ) {
-		return new WP_Error( 'sortly_ai_not_configured', 'AI classification is not configured yet. Please choose an item category manually or contact the site administrator.', array( 'status' => 503 ) );
-	}
-	$ip       = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
-	$rate_key = 'sortly_rate_' . md5( $ip );
-	$requests = (int) get_transient( $rate_key );
-	if ( $requests >= 12 ) {
-		return new WP_Error( 'sortly_rate_limit', 'Please wait a minute before trying another image.', array( 'status' => 429 ) );
-	}
-	set_transient( $rate_key, $requests + 1, MINUTE_IN_SECONDS );
+function campusflow_can_manage_students() {
+	return current_user_can( 'edit_posts' );
+}
 
-	$files = $request->get_file_params();
-	$file  = isset( $files['image'] ) ? $files['image'] : null;
-	if ( ! is_array( $file ) || UPLOAD_ERR_OK !== $file['error'] || empty( $file['tmp_name'] ) ) {
-		return new WP_Error( 'sortly_invalid_upload', 'Please upload a valid image.', array( 'status' => 400 ) );
-	}
-	if ( (int) $file['size'] > 5 * MB_IN_BYTES ) {
-		return new WP_Error( 'sortly_image_too_large', 'Please choose an image smaller than 5 MB.', array( 'status' => 413 ) );
-	}
-	$mime = wp_check_filetype_and_ext( $file['tmp_name'], sanitize_file_name( $file['name'] ) );
-	$allowed_types = array( 'image/jpeg', 'image/png', 'image/webp', 'image/gif' );
-	if ( empty( $mime['type'] ) || ! in_array( $mime['type'], $allowed_types, true ) ) {
-		return new WP_Error( 'sortly_invalid_image_type', 'Use a JPG, PNG, WEBP, or GIF image.', array( 'status' => 400 ) );
-	}
-	$image_data = file_get_contents( $file['tmp_name'] );
-	if ( false === $image_data ) {
-		return new WP_Error( 'sortly_image_read_error', 'Could not read that image. Please try another one.', array( 'status' => 400 ) );
-	}
-
-	$endpoint = get_option( 'sortly_ai_endpoint', 'https://api.openai.com/v1/chat/completions' );
-	if ( 0 !== strpos( $endpoint, 'https://' ) ) {
-		return new WP_Error( 'sortly_endpoint_https', 'The AI endpoint must use HTTPS.', array( 'status' => 500 ) );
-	}
-	$prompt = 'Classify the main visible waste item. Return ONLY JSON with keys type, item, confidence, reason. type must be one of plastic, paper, glass, can, food, battery, general. item is a short item name, confidence is an integer from 0 to 100, reason is one short sentence. If uncertain or multiple items, use general and low confidence. Do not infer disposal rules from an image.';
-	$payload = array(
-		'model'           => get_option( 'sortly_ai_model', 'gpt-4o-mini' ),
-		'temperature'     => 0.1,
-		'response_format' => array( 'type' => 'json_object' ),
-		'messages'        => array(
-			array(
-				'role'    => 'user',
-				'content' => array(
-					array( 'type' => 'text', 'text' => $prompt ),
-					array( 'type' => 'image_url', 'image_url' => array( 'url' => 'data:' . $mime['type'] . ';base64,' . base64_encode( $image_data ), 'detail' => 'low' ) ),
-				),
-			),
-			),
+function campusflow_student_payload( $post ) {
+	return array(
+		'id'        => (int) $post->ID,
+		'studentId' => (string) get_post_meta( $post->ID, '_campusflow_student_id', true ),
+		'name'      => (string) get_the_title( $post ),
+		'email'     => (string) get_post_meta( $post->ID, '_campusflow_email', true ),
+		'program'   => (string) get_post_meta( $post->ID, '_campusflow_program', true ),
+		'year'      => (int) get_post_meta( $post->ID, '_campusflow_year', true ),
+		'status'    => (string) get_post_meta( $post->ID, '_campusflow_status', true ),
+		'gpa'       => (float) get_post_meta( $post->ID, '_campusflow_gpa', true ),
 	);
-	$response = wp_remote_post(
-		$endpoint,
+}
+
+function campusflow_get_students() {
+	$posts = get_posts(
 		array(
-			'timeout'     => 45,
-			'headers'     => array( 'Authorization' => 'Bearer ' . $api_key, 'Content-Type' => 'application/json' ),
-			'body'        => wp_json_encode( $payload ),
-			'data_format' => 'body',
+			'post_type'      => 'campusflow_student',
+			'post_status'    => 'publish',
+			'posts_per_page' => 500,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
 		)
 	);
-	if ( is_wp_error( $response ) ) {
-		return new WP_Error( 'sortly_ai_unreachable', 'Could not reach the AI service. Please try again shortly.', array( 'status' => 502 ) );
+	return rest_ensure_response( array_map( 'campusflow_student_payload', $posts ) );
+}
+
+function campusflow_validate_student( $request, $post_id = 0 ) {
+	$name       = sanitize_text_field( $request->get_param( 'name' ) );
+	$student_id = sanitize_text_field( $request->get_param( 'studentId' ) );
+	$email      = sanitize_email( $request->get_param( 'email' ) );
+	$program    = sanitize_text_field( $request->get_param( 'program' ) );
+	$year       = absint( $request->get_param( 'year' ) );
+	$status     = sanitize_text_field( $request->get_param( 'status' ) );
+	$gpa        = (float) $request->get_param( 'gpa' );
+	$statuses   = array( 'Active', 'At risk', 'On leave' );
+	if ( '' === $name || '' === $student_id || ! is_email( $email ) ) {
+		return new WP_Error( 'campusflow_invalid_student', 'Enter a student name, ID, and valid email address.', array( 'status' => 400 ) );
 	}
-	$status = wp_remote_retrieve_response_code( $response );
-	$body   = json_decode( wp_remote_retrieve_body( $response ), true );
-	if ( $status < 200 || $status >= 300 || empty( $body['choices'][0]['message']['content'] ) ) {
-		return new WP_Error( 'sortly_ai_error', 'The AI service could not classify this image. Check the site AI settings and try again.', array( 'status' => 502 ) );
+	if ( $year < 1 || $year > 8 || ! in_array( $status, $statuses, true ) || $gpa < 0 || $gpa > 4 ) {
+		return new WP_Error( 'campusflow_invalid_details', 'Check the year, student status, and GPA values.', array( 'status' => 400 ) );
 	}
-	$result = json_decode( $body['choices'][0]['message']['content'], true );
-	$types  = array( 'plastic', 'paper', 'glass', 'can', 'food', 'battery', 'general' );
-	if ( ! is_array( $result ) || empty( $result['type'] ) || ! in_array( $result['type'], $types, true ) ) {
-		return new WP_Error( 'sortly_ai_bad_response', 'The AI returned an unusable result. Please try again.', array( 'status' => 502 ) );
-	}
-	return rest_ensure_response(
+	$duplicates = get_posts(
 		array(
-			'type'       => $result['type'],
-			'item'       => sanitize_text_field( isset( $result['item'] ) ? $result['item'] : '' ),
-			'confidence' => max( 0, min( 100, absint( isset( $result['confidence'] ) ? $result['confidence'] : 0 ) ) ),
-			'reason'     => sanitize_text_field( isset( $result['reason'] ) ? $result['reason'] : '' ),
+			'post_type'      => 'campusflow_student',
+			'post_status'    => array( 'publish', 'draft', 'private' ),
+			'posts_per_page' => 1,
+			'post__not_in'   => $post_id ? array( $post_id ) : array(),
+			'meta_key'       => '_campusflow_student_id',
+			'meta_value'     => $student_id,
 		)
 	);
+	if ( $duplicates ) {
+		return new WP_Error( 'campusflow_duplicate_id', 'That student ID is already in use.', array( 'status' => 409 ) );
+	}
+	return array(
+		'name'      => $name,
+		'studentId' => $student_id,
+		'email'     => $email,
+		'program'   => $program,
+		'year'      => $year,
+		'status'    => $status,
+		'gpa'       => round( $gpa, 2 ),
+	);
+}
+
+function campusflow_save_student( $student, $post_id = 0 ) {
+	$post_data = array(
+		'post_type'   => 'campusflow_student',
+		'post_status' => 'publish',
+		'post_title'  => $student['name'],
+	);
+	if ( $post_id ) {
+		$post_data['ID'] = $post_id;
+	}
+	$saved_id = wp_insert_post( $post_data, true );
+	if ( is_wp_error( $saved_id ) ) {
+		return $saved_id;
+	}
+	update_post_meta( $saved_id, '_campusflow_student_id', $student['studentId'] );
+	update_post_meta( $saved_id, '_campusflow_email', $student['email'] );
+	update_post_meta( $saved_id, '_campusflow_program', $student['program'] );
+	update_post_meta( $saved_id, '_campusflow_year', $student['year'] );
+	update_post_meta( $saved_id, '_campusflow_status', $student['status'] );
+	update_post_meta( $saved_id, '_campusflow_gpa', $student['gpa'] );
+	return rest_ensure_response( campusflow_student_payload( get_post( $saved_id ) ) );
+}
+
+function campusflow_create_student( WP_REST_Request $request ) {
+	$student = campusflow_validate_student( $request );
+	if ( is_wp_error( $student ) ) {
+		return $student;
+	}
+	return campusflow_save_student( $student );
+}
+
+function campusflow_update_student( WP_REST_Request $request ) {
+	$post = get_post( absint( $request['id'] ) );
+	if ( ! $post || 'campusflow_student' !== $post->post_type ) {
+		return new WP_Error( 'campusflow_not_found', 'Student record not found.', array( 'status' => 404 ) );
+	}
+	$student = campusflow_validate_student( $request, $post->ID );
+	if ( is_wp_error( $student ) ) {
+		return $student;
+	}
+	return campusflow_save_student( $student, $post->ID );
+}
+
+function campusflow_delete_student( WP_REST_Request $request ) {
+	$post = get_post( absint( $request['id'] ) );
+	if ( ! $post || 'campusflow_student' !== $post->post_type ) {
+		return new WP_Error( 'campusflow_not_found', 'Student record not found.', array( 'status' => 404 ) );
+	}
+	wp_delete_post( $post->ID, true );
+	return rest_ensure_response( array( 'deleted' => true ) );
 }

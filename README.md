@@ -1,20 +1,13 @@
-# Sortly Waste Guide — WordPress theme
+# CampusFlow Student Management — WordPress theme
 
-A responsive smart waste-sorting guide with photo upload, camera capture, and disposal recommendations.
+A responsive university administration dashboard theme with a student directory, enrollment overview, program breakdown, activity feed, academic dates, search/filter, and CSV export.
 
 ## Install
 
-This repository root is the theme directory. To install from a ZIP, create a ZIP containing these files at its top level:
+The repository root is the theme folder. Zip `style.css`, `index.php`, `functions.php`, `app.js`, and this README directly at the ZIP root. Upload in **WordPress → Appearance → Themes → Add New → Upload Theme**, then activate **CampusFlow Student Management**.
 
-- `style.css`
-- `index.php`
-- `functions.php`
-- `app.js`
+## Student records
 
-In WordPress, go to **Appearance → Themes → Add New → Upload Theme**, upload the ZIP, and activate **Sortly Waste Guide**.
+The theme registers a private **Students** post type in the WordPress dashboard and a capability-protected REST API for listing, creating, and editing student records. Users need the WordPress `edit_posts` capability to manage saved records. On the dashboard, use **Add student**; authorized users' records are saved in WordPress. Visitors and users without permission see clearly marked sample data, and new preview entries remain in the browser only.
 
-## Configure image AI
-
-After activating the theme, open **Settings → Sortly AI** in WordPress. Add an HTTPS OpenAI-compatible vision chat-completions endpoint, model name, and API key. The key remains server-side in WordPress; it is not exposed to visitors. The classifier sends a selected image to that provider only after the visitor requests analysis. Provider usage may incur charges. The public endpoint limits each IP to 12 requests per minute and accepts images up to 5 MB.
-
-Without API credentials, visitors can still choose an item category manually to get disposal guidance. The model identifies material category and item; disposal guidance is a general built-in guide and may differ from local rules. Verify local collection requirements.
+Student information is sensitive. Use HTTPS, restrict WordPress accounts to trusted staff, keep WordPress and backups secure, and follow your institution's privacy and retention requirements. This theme is a starter dashboard, not a complete student information system or a substitute for a security/privacy review.
