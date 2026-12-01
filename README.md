@@ -1,13 +1,15 @@
-# CampusFlow Student Management — WordPress theme
+# Northstar University — Department Management WordPress Theme
 
-A responsive university administration dashboard theme with a student directory, enrollment overview, program breakdown, activity feed, academic dates, search/filter, and CSV export.
+A clean, responsive operations dashboard for managing university departments, schools, department leads, staffing, academic programs, budgets, and planning status.
 
 ## Install
 
-The repository root is the theme folder. Zip `style.css`, `index.php`, `functions.php`, `app.js`, and this README directly at the ZIP root. Upload in **WordPress → Appearance → Themes → Add New → Upload Theme**, then activate **CampusFlow Student Management**.
+The repository root is the theme directory. ZIP `style.css`, `index.php`, `functions.php`, `app.js`, and `README.md` directly at the archive root. In WordPress, go to **Appearance → Themes → Add New → Upload Theme**, upload the ZIP, and activate **Northstar University Department Management**.
 
-## Student records
+## Department records
 
-The theme registers a private **Students** post type in the WordPress dashboard and a capability-protected REST API for listing, creating, and editing student records. Users need the WordPress `edit_posts` capability to manage saved records. On the dashboard, use **Add student**; authorized users' records are saved in WordPress. Visitors and users without permission see clearly marked sample data, and new preview entries remain in the browser only.
+The theme registers a private **Departments** custom post type in the WordPress dashboard and a capability-protected REST API for listing, creating, editing, and deleting department records. Users need the WordPress `edit_posts` capability. Use **Add department** in the dashboard to create a record; authorized changes are stored in WordPress. Visitors and users without permission see sample data, and their preview edits remain in their browser only.
 
-Student information is sensitive. Use HTTPS, restrict WordPress accounts to trusted staff, keep WordPress and backups secure, and follow your institution's privacy and retention requirements. This theme is a starter dashboard, not a complete student information system or a substitute for a security/privacy review.
+The dashboard includes department search, school filters, staffing/program totals, budget summaries, status indicators, and CSV export. Planning dates and portfolio health are illustrative interface content and should be replaced with your institution’s live data before operational use.
+
+Department contact and budget information may be sensitive. Use HTTPS, limit access to trusted staff, secure backups, and follow your institution's data-protection requirements. This theme is a starter operations interface, not a complete ERP or financial system.
