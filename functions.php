@@ -37,6 +37,7 @@ function cityu_classroom_assets() {
 		'teacherName' => 'Mr Rohim',
 		'userName' => is_user_logged_in() ? wp_get_current_user()->display_name : '',
 		'courseName' => 'Software Development',
+		'videoReady' => cityu_classroom_video_configured(),
 	) ) . ';', 'before' );
 }
 add_action( 'wp_enqueue_scripts', 'cityu_classroom_assets' );
@@ -47,7 +48,7 @@ function cityu_classroom_fields( $entity ) {
 	$fields = array(
 		'students' => array( 'studentId', 'name', 'email', 'program', 'year', 'status' ),
 		'notices' => array( 'title', 'message', 'priority', 'postedAt', 'status' ),
-		'classes' => array( 'title', 'startsAt', 'meetingUrl', 'description', 'status' ),
+		'classes' => array( 'title', 'startsAt', 'description', 'status' ),
 		'routines' => array( 'weekday', 'startTime', 'endTime', 'topic', 'modality', 'location', 'status' ),
 		'notes' => array( 'title', 'topic', 'description', 'resourceUrl', 'publishedAt', 'status' ),
 		'assignments' => array( 'title', 'description', 'dueAt', 'maxMarks', 'resourceUrl', 'status' ),
@@ -156,7 +157,7 @@ function cityu_classroom_list( WP_REST_Request $request ) {
 function cityu_classroom_validate( WP_REST_Request $request, $entity ) {
 	$required = array(
 		'students' => array( 'studentId', 'name', 'email', 'program', 'year' ), 'notices' => array( 'title', 'message' ),
-		'classes' => array( 'title', 'startsAt', 'meetingUrl' ), 'routines' => array( 'weekday', 'startTime', 'endTime', 'topic', 'modality' ), 'notes' => array( 'title', 'topic', 'resourceUrl' ),
+		'classes' => array( 'title', 'startsAt' ), 'routines' => array( 'weekday', 'startTime', 'endTime', 'topic', 'modality' ), 'notes' => array( 'title', 'topic', 'resourceUrl' ),
 		'assignments' => array( 'title', 'description', 'dueAt', 'maxMarks' ),
 		'assessments' => array( 'title', 'kind', 'scheduledAt', 'duration', 'maxMarks', 'questions' ),
 		'grades' => array( 'studentId', 'studentName', 'assessment', 'score', 'maxMarks' ),
@@ -183,7 +184,6 @@ function cityu_classroom_validate( WP_REST_Request $request, $entity ) {
 	if ( 'routines' === $entity ) {
 		if ( ! in_array( $record['weekday'], array( 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday' ), true ) || ! in_array( $record['modality'], array( 'On campus', 'Online' ), true ) || ! preg_match( '/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/', $record['startTime'] ) || ! preg_match( '/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/', $record['endTime'] ) || $record['startTime'] >= $record['endTime'] ) { return new WP_Error( 'cityu_routine_time', 'Choose a valid weekday, class format, and end time later than the start time.', array( 'status' => 400 ) ); }
 	}
-	if ( 'classes' === $entity && ( 0 !== strpos( $record['meetingUrl'], 'https://' ) ) ) { return new WP_Error( 'cityu_meeting_url', 'Online class meeting links must use HTTPS.', array( 'status' => 400 ) ); }
 	if ( 'assessments' === $entity && $record['assessmentUrl'] && 0 !== strpos( $record['assessmentUrl'], 'https://' ) ) { return new WP_Error( 'cityu_assessment_url', 'Student quiz and exam links must use HTTPS.', array( 'status' => 400 ) ); }
 	if ( 'assessments' === $entity ) {
 		if ( $record['duration'] < 1 || $record['duration'] > 600 ) { return new WP_Error( 'cityu_duration', 'Assessment duration must be from 1 to 600 minutes.', array( 'status' => 400 ) ); }
@@ -269,3 +269,124 @@ function cityu_classroom_delete( WP_REST_Request $request ) {
 	wp_delete_post( $post->ID, true );
 	return rest_ensure_response( array( 'deleted' => true ) );
 }
+
+/** Self-hosted Jitsi configuration for private classroom calls. */
+function cityu_classroom_video_settings() {
+	$settings = get_option( 'cityu_video_settings', array() );
+	return is_array( $settings ) ? $settings : array();
+}
+function cityu_classroom_sanitize_video_settings( $input ) {
+	$old = cityu_classroom_video_settings();
+	$url = isset( $input['server_url'] ) ? esc_url_raw( trim( $input['server_url'] ) ) : '';
+	$parts = $url ? wp_parse_url( $url ) : array();
+	if ( $url && ( empty( $parts['scheme'] ) || 'https' !== $parts['scheme'] || empty( $parts['host'] ) ) ) {
+		add_settings_error( 'cityu_video_settings', 'cityu_video_https', 'Video server must be a valid HTTPS address.', 'error' );
+		$url = isset( $old['server_url'] ) ? $old['server_url'] : '';
+	}
+	$app_id = isset( $input['app_id'] ) ? sanitize_text_field( $input['app_id'] ) : '';
+	$secret = isset( $input['app_secret'] ) && '' !== trim( $input['app_secret'] ) ? sanitize_text_field( $input['app_secret'] ) : ( isset( $old['app_secret'] ) ? $old['app_secret'] : '' );
+	return array( 'server_url' => untrailingslashit( $url ), 'app_id' => $app_id, 'app_secret' => $secret );
+}
+function cityu_classroom_video_settings_page() {
+	if ( ! current_user_can( 'manage_options' ) ) { return; }
+	$settings = cityu_classroom_video_settings();
+	?>
+	<div class="wrap"><h1>City University Classroom Video</h1>
+	<p>Connect a university-managed, HTTPS Jitsi Meet server. Configure JWT authentication on the Jitsi server with the same App ID and secret before enabling student calls. Public rooms are not recommended for student privacy.</p>
+	<form method="post" action="options.php"><?php settings_fields( 'cityu_video_settings_group' ); ?>
+	<table class="form-table" role="presentation"><tr><th scope="row"><label for="cityu-video-url">Jitsi server URL</label></th><td><input id="cityu-video-url" class="regular-text" type="url" name="cityu_video_settings[server_url]" value="<?php echo esc_attr( isset( $settings['server_url'] ) ? $settings['server_url'] : '' ); ?>" placeholder="https://meet.university.edu" required><p class="description">Use your self-hosted Jitsi domain. The Jitsi External API script is loaded from this same host.</p></td></tr>
+	<tr><th scope="row"><label for="cityu-video-app-id">JWT App ID / issuer</label></th><td><input id="cityu-video-app-id" class="regular-text" type="text" name="cityu_video_settings[app_id]" value="<?php echo esc_attr( isset( $settings['app_id'] ) ? $settings['app_id'] : '' ); ?>" autocomplete="off" required></td></tr>
+	<tr><th scope="row"><label for="cityu-video-app-secret">JWT app secret</label></th><td><input id="cityu-video-app-secret" class="regular-text" type="password" name="cityu_video_settings[app_secret]" value="" autocomplete="new-password" placeholder="<?php echo empty( $settings['app_secret'] ) ? 'Paste Jitsi JWT secret' : 'Secret saved — leave blank to keep it'; ?>" <?php echo empty( $settings['app_secret'] ) ? 'required' : ''; ?>><p class="description">Stored as a private WordPress option and never sent to the browser. Saving blank leaves the existing secret unchanged.</p></td></tr></table>
+	<?php submit_button( 'Save video server settings' ); ?></form></div>
+	<?php
+}
+function cityu_classroom_video_admin() {
+	add_options_page( 'Classroom Video', 'Classroom Video', 'manage_options', 'cityu-classroom-video', 'cityu_classroom_video_settings_page' );
+}
+add_action( 'admin_menu', 'cityu_classroom_video_admin' );
+function cityu_classroom_register_video_settings() {
+	register_setting( 'cityu_video_settings_group', 'cityu_video_settings', array( 'sanitize_callback' => 'cityu_classroom_sanitize_video_settings' ) );
+}
+add_action( 'admin_init', 'cityu_classroom_register_video_settings' );
+function cityu_classroom_video_configured() {
+	$settings = cityu_classroom_video_settings();
+	$parts = isset( $settings['server_url'] ) ? wp_parse_url( $settings['server_url'] ) : array();
+	return ! empty( $parts['host'] ) && isset( $parts['scheme'] ) && 'https' === $parts['scheme'] && ! empty( $settings['app_id'] ) && ! empty( $settings['app_secret'] );
+}
+function cityu_classroom_live_class_post( $id ) {
+	$post = get_post( absint( $id ) );
+	if ( ! $post || 'cityu_classroom_record' !== $post->post_type || 'classes' !== get_post_meta( $post->ID, '_cityu_entity', true ) ) { return false; }
+	return $post;
+}
+function cityu_classroom_live_classes( WP_REST_Request $request ) {
+	$posts = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'posts_per_page' => 100, 'orderby' => 'date', 'order' => 'DESC', 'meta_key' => '_cityu_entity', 'meta_value' => 'classes' ) );
+	$classes = array();
+	foreach ( $posts as $post ) {
+		$data = cityu_classroom_record_data( $post, 'classes' );
+		if ( ! cityu_classroom_can_manage() && ! in_array( $data['status'], array( 'Scheduled', 'Live' ), true ) ) { continue; }
+		unset( $data['meetingUrl'] );
+		$data['joinable'] = cityu_classroom_video_configured() && ( 'Live' === $data['status'] || cityu_classroom_can_manage() );
+		$classes[] = $data;
+	}
+	return rest_ensure_response( $classes );
+}
+function cityu_classroom_b64url( $value ) { return rtrim( strtr( base64_encode( $value ), '+/', '-_' ), '=' ); }
+function cityu_classroom_video_token( WP_REST_Request $request ) {
+	if ( ! cityu_classroom_video_configured() ) { return new WP_Error( 'cityu_video_not_configured', 'The university video server is not configured yet. Ask an administrator to set it up under Settings → Classroom Video.', array( 'status' => 503 ) ); }
+	$class = cityu_classroom_live_class_post( $request['id'] );
+	if ( ! $class ) { return new WP_Error( 'cityu_class_not_found', 'Class session not found.', array( 'status' => 404 ) ); }
+	$status = get_post_meta( $class->ID, '_cityu_classes_status', true );
+	if ( ! cityu_classroom_can_manage() && 'Live' !== $status ) { return new WP_Error( 'cityu_class_not_live', 'The teacher has not started this class yet.', array( 'status' => 403 ) ); }
+	if ( ! in_array( $status, array( 'Scheduled', 'Live' ), true ) ) { return new WP_Error( 'cityu_class_not_joinable', 'This class is not available to join.', array( 'status' => 403 ) ); }
+	$settings = cityu_classroom_video_settings(); $domain = wp_parse_url( $settings['server_url'], PHP_URL_HOST );
+	$user = wp_get_current_user(); $room = 'cityu-software-development-' . (int) $class->ID;
+	$now = time();
+	$header = array( 'alg' => 'HS256', 'typ' => 'JWT', 'kid' => $settings['app_id'] . '/' . $settings['app_id'] );
+	$payload = array(
+		'aud' => 'jitsi', 'iss' => $settings['app_id'], 'sub' => $domain, 'room' => $room,
+		'iat' => $now, 'nbf' => $now - 5, 'exp' => $now + 7200,
+		'context' => array( 'user' => array( 'id' => (string) get_current_user_id(), 'name' => sanitize_text_field( cityu_classroom_can_manage() ? 'Mr Rohim' : $user->display_name ), 'email' => sanitize_email( $user->user_email ), 'moderator' => cityu_classroom_can_manage(), 'affiliation' => cityu_classroom_can_manage() ? 'owner' : 'member' ) ),
+	);
+	$unsigned = cityu_classroom_b64url( wp_json_encode( $header ) ) . '.' . cityu_classroom_b64url( wp_json_encode( $payload ) );
+	$token = $unsigned . '.' . cityu_classroom_b64url( hash_hmac( 'sha256', $unsigned, $settings['app_secret'], true ) );
+	return rest_ensure_response( array( 'domain' => $domain, 'room' => $room, 'token' => $token, 'displayName' => sanitize_text_field( $user->display_name ), 'classId' => (int) $class->ID ) );
+}
+function cityu_classroom_attendance( WP_REST_Request $request ) {
+	$class = cityu_classroom_live_class_post( $request['id'] );
+	if ( ! $class ) { return new WP_Error( 'cityu_class_not_found', 'Class session not found.', array( 'status' => 404 ) ); }
+	if ( cityu_classroom_can_manage() && 'GET' === $request->get_method() ) {
+		$students = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => array( 'private', 'publish' ), 'posts_per_page' => 40, 'meta_query' => array( array( 'key' => '_cityu_entity', 'value' => 'students' ), array( 'key' => '_cityu_students_status', 'value' => 'Enrolled' ) ) ) );
+		$all = get_post_meta( $class->ID, '_cityu_attendance', true ); if ( ! is_array( $all ) ) { $all = array(); }
+		$out = array();
+		foreach ( $students as $student ) {
+			$email = get_post_meta( $student->ID, '_cityu_students_email', true ); $wp_user = get_user_by( 'email', $email );
+			$uid = $wp_user ? (int) $wp_user->ID : 0; $entry = $uid && isset( $all[ $uid ] ) ? $all[ $uid ] : array();
+			$seconds = isset( $entry['seconds'] ) ? (int) $entry['seconds'] : 0;
+			if ( ! empty( $entry['joinedAt'] ) && ! empty( $entry['lastEventAt'] ) ) { $seconds += min( 90, max( 0, time() - (int) $entry['lastEventAt'] ) ); }
+			$out[] = array( 'studentId' => get_post_meta( $student->ID, '_cityu_students_studentId', true ), 'name' => get_post_meta( $student->ID, '_cityu_students_name', true ), 'present' => $seconds > 0 || ! empty( $entry['firstJoinedAt'] ), 'firstJoinedAt' => ! empty( $entry['firstJoinedAt'] ) ? $entry['firstJoinedAt'] : '', 'minutes' => (int) floor( $seconds / 60 ) );
+		}
+		return rest_ensure_response( $out );
+	}
+	if ( 'GET' === $request->get_method() ) { return new WP_Error( 'cityu_forbidden', 'Only the teacher can view attendance.', array( 'status' => 403 ) ); }
+	if ( ! cityu_classroom_video_configured() || 'Live' !== get_post_meta( $class->ID, '_cityu_classes_status', true ) ) { return new WP_Error( 'cityu_class_not_live', 'Attendance can only be recorded during a live class.', array( 'status' => 403 ) ); }
+	if ( cityu_classroom_can_manage() ) { return rest_ensure_response( array( 'recorded' => true ) ); }
+	$event = sanitize_key( $request->get_param( 'event' ) );
+	if ( ! in_array( $event, array( 'join', 'leave', 'heartbeat' ), true ) ) { return new WP_Error( 'cityu_attendance_event', 'Invalid attendance event.', array( 'status' => 400 ) ); }
+	$user_id = get_current_user_id(); $all = get_post_meta( $class->ID, '_cityu_attendance', true ); if ( ! is_array( $all ) ) { $all = array(); }
+	$entry = isset( $all[ $user_id ] ) ? $all[ $user_id ] : array( 'seconds' => 0 ); $now = time();
+	if ( 'join' === $event && empty( $entry['joinedAt'] ) ) { $entry['joinedAt'] = $now; if ( empty( $entry['firstJoinedAt'] ) ) { $entry['firstJoinedAt'] = current_time( 'mysql' ); } }
+	if ( ! empty( $entry['joinedAt'] ) && isset( $entry['lastEventAt'] ) ) { $entry['seconds'] += min( 90, max( 0, $now - (int) $entry['lastEventAt'] ) ); }
+	if ( 'leave' === $event ) { unset( $entry['joinedAt'] ); }
+	if ( 'join' === $event ) { $entry['joinedAt'] = $now; }
+	$entry['lastEventAt'] = $now; $entry['lastEvent'] = $event; $all[ $user_id ] = $entry; update_post_meta( $class->ID, '_cityu_attendance', $all );
+	return rest_ensure_response( array( 'recorded' => true, 'event' => $event ) );
+}
+function cityu_classroom_live_routes() {
+	register_rest_route( 'cityu/v1', '/classroom/live-classes', array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_live_classes', 'permission_callback' => 'cityu_classroom_can_participate' ) );
+	register_rest_route( 'cityu/v1', '/classroom/live-classes/(?P<id>\\d+)/token', array( 'methods' => WP_REST_Server::CREATABLE, 'callback' => 'cityu_classroom_video_token', 'permission_callback' => 'cityu_classroom_can_participate' ) );
+	register_rest_route( 'cityu/v1', '/classroom/live-classes/(?P<id>\\d+)/attendance', array(
+		array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_attendance', 'permission_callback' => 'cityu_classroom_can_manage' ),
+		array( 'methods' => WP_REST_Server::CREATABLE, 'callback' => 'cityu_classroom_attendance', 'permission_callback' => 'cityu_classroom_can_participate' ),
+	) );
+}
+add_action( 'rest_api_init', 'cityu_classroom_live_routes' );
