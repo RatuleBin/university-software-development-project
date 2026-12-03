@@ -4,7 +4,9 @@ A teacher-focused WordPress classroom workspace for **Mr Rohim’s single Softwa
 
 ## Teacher workspace features
 
+- Use the supplied City University Bangladesh logo and its charcoal, red, and silver visual identity.
 - Maintain the 40-student roster (CSV import/export supported).
+- Manage the recurring weekly course routine by day, start/end time, topic, class format, and location.
 - Post class notices with normal, important, and urgent priority. Publishing a notice emails the enrolled students who have valid addresses on their roster records.
 - Schedule online classes and share HTTPS meeting links. Internal live video and verified join/leave attendance require the university's existing WebRTC/SFU provider; integration is pending its product and HTTPS endpoint.
 - Publish notes, slides, and learning resources using links from the WordPress Media Library.
@@ -17,7 +19,7 @@ Students access the community by signing into WordPress with an account whose em
 
 ## Install & configure
 
-The repository root is the theme directory. Zip `style.css`, `index.php`, `functions.php`, `app.js`, and `README.md` directly at the archive root. In WordPress, use **Appearance → Themes → Add New → Upload Theme**, then activate **City University Software Development Classroom**. Set the university's official mark under **Appearance → Customize → Site Identity → Logo**.
+The repository root is the theme directory. Zip `style.css`, `index.php`, `functions.php`, `app.js`, and `README.md` directly at the archive root, and include `assets/cityu-logo.png` at that same relative path. In WordPress, use **Appearance → Themes → Add New → Upload Theme**, then activate **City University Software Development Classroom**. The supplied City University mark is used by default; an official WordPress Site Identity logo can override it.
 
 The portal uses the configured teacher label **Mr Rohim** and course **Software Development**. Update those defaults in `functions.php` if required. Import the actual class roster from the Students page using CSV headers `studentId,name,email,program,year,status`; demo student names and `.invalid` email addresses are fictional placeholders. Publishing a notice, scheduled class, note, open assignment, or scheduled assessment attempts to email enrolled roster addresses through WordPress `wp_mail`; configure reliable WordPress mail delivery first. The teacher receives the count of successfully sent messages. Drafts do not send.
 
