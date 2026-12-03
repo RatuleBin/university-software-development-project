@@ -6,11 +6,14 @@ A teacher-focused WordPress classroom workspace for **Mr Rohim’s single Softwa
 
 - Maintain the 40-student roster (CSV import/export supported).
 - Post class notices with normal, important, and urgent priority. Publishing a notice emails the enrolled students who have valid addresses on their roster records.
-- Schedule online classes and share HTTPS meeting links (Google Meet, Zoom, or another provider).
+- Schedule online classes and share HTTPS meeting links. Internal live video and verified join/leave attendance require the university's existing WebRTC/SFU provider; integration is pending its product and HTTPS endpoint.
 - Publish notes, slides, and learning resources using links from the WordPress Media Library.
 - Create assignments with instructions, due dates, marks, and supporting resources.
 - Schedule quizzes/exams, keep a private JSON question bank/answer key, and share an optional student-facing HTTPS assessment link from your chosen platform.
 - Record student marks and feedback in the gradebook.
+- Host a class-wide student discussion with threaded replies, plus a separate private student-to-teacher question inbox.
+
+Students access the community by signing into WordPress with an account whose email matches their enrolled roster record. Teacher replies to personal questions are private to that student and Mr Rohim.
 
 ## Install & configure
 
@@ -22,4 +25,4 @@ The portal uses the configured teacher label **Mr Rohim** and course **Software 
 
 Saved classroom records are private WordPress records. CRUD APIs require a valid REST nonce and `edit_others_posts` capability (typically editor/administrator); public visitors cannot read the roster, grades, answer keys, or class content. Demo changes remain in the current browser only until an authorized account is connected.
 
-This teacher portal creates/shares meeting links and learning materials, authors a teacher-private question bank, and lets the teacher enter marks. It does **not** itself provide video conferencing, student accounts/login, student assignment uploads, automatic online exam attempts/submissions, or email/SMS delivery. Connect a verified third-party assessment, video, and student portal for those workflows; the optional student-facing assessment link can point to your chosen service. Verify data protection and retention requirements before using real student information.
+The teacher portal manages class information but does not itself provide video conferencing or record attendance. To finish internal live classes with automatic attendance, supply the existing media server product and public HTTPS endpoint so the portal can integrate its authenticated room SDK and join/leave events. Do not treat a student's browser-reported presence as verified attendance without provider-side identity/authentication. The portal also does not provide student assignment uploads, automatic online exam attempts/submissions, or email/SMS delivery. Connect approved services for those workflows. Verify data protection and retention requirements before using real student information.
