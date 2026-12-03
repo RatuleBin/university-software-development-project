@@ -1,6 +1,6 @@
 # City University Academic Management — WordPress theme
 
-A responsive academic-administration dashboard for managing three core university record sets: **students, teachers, and courses**. The interface includes searchable directories, status and department filters, create/edit/delete forms, summary counts, and per-directory CSV exports.
+A responsive academic-administration dashboard for managing three core university record sets: **students, teachers, and courses**. The interface includes searchable directories, status and department filters, create/edit/delete forms, summary counts, and CSV import/export with a round-trip column template for each directory. Course forms suggest teachers and departments from existing records.
 
 ## Install
 
@@ -10,6 +10,6 @@ Upload the institution's official logo under **Appearance → Customize → Site
 
 ## Academic records & access
 
-The theme stores records in a private WordPress custom post type and exposes CRUD routes under `/wp-json/cityu/v1/records/`. The routes require a valid WordPress REST nonce and the `edit_others_posts` capability (normally administrators and editors); public visitors cannot read or change saved records. Admins can review records in **Academic records** in the WordPress dashboard. Student email addresses are personal data; restrict staff access, use HTTPS, secure backups, and follow institutional retention and privacy rules.
+The theme stores records in a private WordPress custom post type and exposes CRUD routes under `/wp-json/cityu/v1/records/`. The routes require a valid WordPress REST nonce and the `edit_others_posts` capability (normally administrators and editors); public visitors cannot read or change saved records. Editors and administrators can review records in **Academic records** in the WordPress dashboard. Student email addresses are personal data; restrict staff access, use HTTPS, secure backups, and follow institutional retention and privacy rules.
 
-Without authorized access, the interface displays fictional sample data only. Preview edits remain in that browser and are not sent to WordPress. The sample names and email addresses are not official university information. The theme does not include authentication, fee/payment handling, attendance workflows, LMS integration, or SIS import; use WordPress roles for access control and plan integrations separately before production use.
+Without authorized access, the interface displays fictional sample data only. Preview edits remain in that browser and are not sent to WordPress. The sample names and email addresses are not official university information. The theme does not include enrollment-to-course transactions, grades, fee/payment handling, attendance workflows, LMS integration, or SIS integration; validate requirements and plan integrations separately before production use.
