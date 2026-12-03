@@ -33,7 +33,7 @@ function cityu_classroom_assets() {
 		'nonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 		'canManage' => current_user_can( 'edit_others_posts' ),
 		'canParticipate' => current_user_can( 'edit_others_posts' ) || cityu_classroom_is_enrolled(),
-		'logoUrl' => get_theme_mod( 'custom_logo' ) ? wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' ) : '',
+		'logoUrl' => get_theme_mod( 'custom_logo' ) ? wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' ) : get_template_directory_uri() . '/assets/cityu-logo.png',
 		'teacherName' => 'Mr Rohim',
 		'userName' => is_user_logged_in() ? wp_get_current_user()->display_name : '',
 		'courseName' => 'Software Development',
@@ -42,12 +42,13 @@ function cityu_classroom_assets() {
 add_action( 'wp_enqueue_scripts', 'cityu_classroom_assets' );
 
 function cityu_classroom_can_manage() { return current_user_can( 'edit_others_posts' ); }
-function cityu_classroom_entities() { return '(?P<entity>students|notices|classes|notes|assignments|assessments|grades)'; }
+function cityu_classroom_entities() { return '(?P<entity>students|notices|classes|routines|notes|assignments|assessments|grades)'; }
 function cityu_classroom_fields( $entity ) {
 	$fields = array(
 		'students' => array( 'studentId', 'name', 'email', 'program', 'year', 'status' ),
 		'notices' => array( 'title', 'message', 'priority', 'postedAt', 'status' ),
 		'classes' => array( 'title', 'startsAt', 'meetingUrl', 'description', 'status' ),
+		'routines' => array( 'weekday', 'startTime', 'endTime', 'topic', 'modality', 'location', 'status' ),
 		'notes' => array( 'title', 'topic', 'description', 'resourceUrl', 'publishedAt', 'status' ),
 		'assignments' => array( 'title', 'description', 'dueAt', 'maxMarks', 'resourceUrl', 'status' ),
 		'assessments' => array( 'title', 'kind', 'scheduledAt', 'duration', 'maxMarks', 'assessmentUrl', 'questions', 'status' ),
@@ -60,6 +61,7 @@ function cityu_classroom_statuses( $entity ) {
 		'students' => array( 'Enrolled', 'On leave', 'Completed' ),
 		'notices' => array( 'Published', 'Draft' ),
 		'classes' => array( 'Scheduled', 'Live', 'Completed', 'Cancelled' ),
+		'routines' => array( 'Scheduled', 'Cancelled' ),
 		'notes' => array( 'Published', 'Draft' ),
 		'assignments' => array( 'Open', 'Closed', 'Draft' ),
 		'assessments' => array( 'Draft', 'Scheduled', 'Open', 'Completed' ),
@@ -154,7 +156,7 @@ function cityu_classroom_list( WP_REST_Request $request ) {
 function cityu_classroom_validate( WP_REST_Request $request, $entity ) {
 	$required = array(
 		'students' => array( 'studentId', 'name', 'email', 'program', 'year' ), 'notices' => array( 'title', 'message' ),
-		'classes' => array( 'title', 'startsAt', 'meetingUrl' ), 'notes' => array( 'title', 'topic', 'resourceUrl' ),
+		'classes' => array( 'title', 'startsAt', 'meetingUrl' ), 'routines' => array( 'weekday', 'startTime', 'endTime', 'topic', 'modality' ), 'notes' => array( 'title', 'topic', 'resourceUrl' ),
 		'assignments' => array( 'title', 'description', 'dueAt', 'maxMarks' ),
 		'assessments' => array( 'title', 'kind', 'scheduledAt', 'duration', 'maxMarks', 'questions' ),
 		'grades' => array( 'studentId', 'studentName', 'assessment', 'score', 'maxMarks' ),
@@ -178,6 +180,9 @@ function cityu_classroom_validate( WP_REST_Request $request, $entity ) {
 	if ( 'students' === $entity && ( $record['year'] < 1 || $record['year'] > 6 ) ) { return new WP_Error( 'cityu_year', 'Study year must be between 1 and 6.', array( 'status' => 400 ) ); }
 	if ( in_array( $entity, array( 'assignments', 'assessments', 'grades' ), true ) && ( $record['maxMarks'] < 1 || $record['maxMarks'] > 1000 ) ) { return new WP_Error( 'cityu_marks', 'Maximum marks must be from 1 to 1000.', array( 'status' => 400 ) ); }
 	if ( 'grades' === $entity && $record['score'] > $record['maxMarks'] ) { return new WP_Error( 'cityu_score', 'Score cannot exceed maximum marks.', array( 'status' => 400 ) ); }
+	if ( 'routines' === $entity ) {
+		if ( ! in_array( $record['weekday'], array( 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday' ), true ) || ! in_array( $record['modality'], array( 'On campus', 'Online' ), true ) || ! preg_match( '/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/', $record['startTime'] ) || ! preg_match( '/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/', $record['endTime'] ) || $record['startTime'] >= $record['endTime'] ) { return new WP_Error( 'cityu_routine_time', 'Choose a valid weekday, class format, and end time later than the start time.', array( 'status' => 400 ) ); }
+	}
 	if ( 'classes' === $entity && ( 0 !== strpos( $record['meetingUrl'], 'https://' ) ) ) { return new WP_Error( 'cityu_meeting_url', 'Online class meeting links must use HTTPS.', array( 'status' => 400 ) ); }
 	if ( 'assessments' === $entity && $record['assessmentUrl'] && 0 !== strpos( $record['assessmentUrl'], 'https://' ) ) { return new WP_Error( 'cityu_assessment_url', 'Student quiz and exam links must use HTTPS.', array( 'status' => 400 ) ); }
 	if ( 'assessments' === $entity ) {
@@ -234,7 +239,7 @@ function cityu_classroom_notify_enrolled_students( $entity, $record ) {
 function cityu_classroom_save( $record, $entity, $post_id = 0 ) {
 	$previous_status = $post_id ? get_post_meta( $post_id, '_cityu_' . $entity . '_status', true ) : '';
 	$title_field = in_array( $entity, array( 'students', 'teachers' ), true ) ? 'name' : 'title';
-	$title = isset( $record[ $title_field ] ) ? $record[ $title_field ] : ( isset( $record['assessment'] ) ? $record['assessment'] : $record['studentName'] );
+	$title = isset( $record[ $title_field ] ) ? $record[ $title_field ] : ( isset( $record['assessment'] ) ? $record['assessment'] : ( isset( $record['studentName'] ) ? $record['studentName'] : ( isset( $record['topic'] ) ? $record['topic'] : 'Classroom record' ) ) );
 	$post = array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'post_title' => $title );
 	if ( $post_id ) { $post['ID'] = $post_id; }
 	$id = wp_insert_post( $post, true );
