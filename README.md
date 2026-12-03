@@ -1,15 +1,15 @@
-# City University — Department Management WordPress Theme
+# City University Academic Management — WordPress theme
 
-A clean, responsive, City University Bangladesh-branded operations dashboard for managing university departments, schools, department leads, staffing, academic programs, budgets, and planning status.
+A responsive academic-administration dashboard for managing three core university record sets: **students, teachers, and courses**. The interface includes searchable directories, status and department filters, create/edit/delete forms, summary counts, and per-directory CSV exports.
 
 ## Install
 
-The repository root is the theme directory. ZIP `style.css`, `index.php`, `functions.php`, `app.js`, and `README.md` directly at the archive root. In WordPress, go to **Appearance → Themes → Add New → Upload Theme**, upload the ZIP, and activate **City University Department Management**. Set the official university mark through **Appearance → Customize → Site Identity → Logo**; the theme supports a custom WordPress logo and falls back to a typographic City University Bangladesh wordmark. The UI uses a restrained campus-green and neutral palette. Set the official university mark through **Appearance → Customize → Site Identity → Logo**; the theme supports a custom WordPress logo and falls back to a typographic City University Bangladesh wordmark. The UI uses a restrained campus-green and neutral palette.
+The repository root is the theme directory. ZIP `style.css`, `index.php`, `functions.php`, `app.js`, and `README.md` directly at the archive root. In WordPress, open **Appearance → Themes → Add New → Upload Theme**, upload the ZIP, then activate **City University Academic Management**.
 
-## Department records
+Upload the institution's official logo under **Appearance → Customize → Site Identity → Logo**. If no logo is set, the theme uses a simple CU text mark.
 
-The theme registers a private **Departments** custom post type in the WordPress dashboard and a capability-protected REST API for listing, creating, editing, and deleting department records. Users need the WordPress `edit_posts` capability. The website branding is represented by the institution name, a restrained campus-green palette, and an uploadable logo slot; no official logo file has been copied into this repository. Set the correct institutional logo under **Appearance → Customize → Site Identity → Logo**. Preview email addresses use the reserved `.invalid` domain. The cityuniversity.ac.bd branding is represented by the institution name and an uploadable logo slot; no official logo image has been bundled. Use **Add department** in the dashboard to create a record; authorized changes are stored in WordPress. Visitors and users without permission see sample data, and their preview edits remain in their browser only.
+## Academic records & access
 
-The dashboard includes department search, school filters, staffing/program totals, budget summaries, status indicators, data-derived follow-ups, and CSV export. City University name/monogram are text treatment rather than official artwork; sample records, people, budget values, and contact addresses are fictional placeholders, not verified university data. Live HR, student, finance, and calendar integrations are not included.
+The theme stores records in a private WordPress custom post type and exposes CRUD routes under `/wp-json/cityu/v1/records/`. The routes require a valid WordPress REST nonce and the `edit_others_posts` capability (normally administrators and editors); public visitors cannot read or change saved records. Admins can review records in **Academic records** in the WordPress dashboard. Student email addresses are personal data; restrict staff access, use HTTPS, secure backups, and follow institutional retention and privacy rules.
 
-Department contact and budget information may be sensitive. Use HTTPS, limit access to trusted staff, secure backups, and follow your institution's data-protection requirements. This theme is a starter operations interface, not a complete ERP or financial system.
+Without authorized access, the interface displays fictional sample data only. Preview edits remain in that browser and are not sent to WordPress. The sample names and email addresses are not official university information. The theme does not include authentication, fee/payment handling, attendance workflows, LMS integration, or SIS import; use WordPress roles for access control and plan integrations separately before production use.
