@@ -1,218 +1,207 @@
 <?php
 /**
- * City University academic records theme setup and restricted records API.
+ * City University Software Development classroom portal.
  *
- * @package City_University_Academic_Management
+ * @package City_University_Classroom
  */
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
+if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-function cityu_academic_setup() {
+function cityu_classroom_setup() {
 	add_theme_support( 'title-tag' );
 	add_theme_support( 'custom-logo', array( 'height' => 72, 'width' => 220, 'flex-height' => true, 'flex-width' => true ) );
 	add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script' ) );
 }
-add_action( 'after_setup_theme', 'cityu_academic_setup' );
+add_action( 'after_setup_theme', 'cityu_classroom_setup' );
 
-function cityu_academic_register_post_type() {
-	register_post_type(
-		'cityu_academic_record',
-		array(
-			'labels' => array( 'name' => 'Academic records', 'singular_name' => 'Academic record' ),
-			'public' => false,
-			'show_ui' => true,
-			'show_in_rest' => false,
-			'show_in_menu' => true,
-			'menu_icon' => 'dashicons-welcome-learn-more',
-			'supports' => array( 'title' ),
-			'capability_type' => 'post',
-			'map_meta_cap' => true,
-			'exclude_from_search' => true,
-		)
-	);
+function cityu_classroom_register_type() {
+	register_post_type( 'cityu_classroom_record', array(
+		'labels' => array( 'name' => 'Classroom records', 'singular_name' => 'Classroom record' ),
+		'public' => false, 'show_ui' => true, 'show_in_rest' => false, 'show_in_menu' => true,
+		'menu_icon' => 'dashicons-welcome-learn-more', 'supports' => array( 'title' ),
+		'capability_type' => 'post', 'map_meta_cap' => true, 'exclude_from_search' => true,
+	) );
 }
-add_action( 'init', 'cityu_academic_register_post_type' );
+add_action( 'init', 'cityu_classroom_register_type' );
 
-function cityu_academic_enqueue_assets() {
+function cityu_classroom_assets() {
 	$version = wp_get_theme()->get( 'Version' );
-	wp_enqueue_style( 'cityu-academic-fonts', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap', array(), null );
-	wp_enqueue_style( 'cityu-academic-theme', get_stylesheet_uri(), array( 'cityu-academic-fonts' ), $version );
-	wp_enqueue_script( 'cityu-academic-app', get_template_directory_uri() . '/app.js', array(), $version, true );
-	wp_add_inline_script(
-		'cityu-academic-app',
-		'window.UniDeptConfig = ' . wp_json_encode(
-			array(
-				'apiUrl' => esc_url_raw( rest_url( 'cityu/v1/records' ) ),
-				'nonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-				'canManage' => current_user_can( 'edit_others_posts' ),
-				'logoUrl' => get_theme_mod( 'custom_logo' ) ? wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' ) : '',
-			)
-		) . ';',
-		'before'
-	);
+	wp_enqueue_style( 'cityu-classroom-fonts', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap', array(), null );
+	wp_enqueue_style( 'cityu-classroom', get_stylesheet_uri(), array( 'cityu-classroom-fonts' ), $version );
+	wp_enqueue_script( 'cityu-classroom', get_template_directory_uri() . '/app.js', array(), $version, true );
+	wp_add_inline_script( 'cityu-classroom', 'window.ClassroomConfig = ' . wp_json_encode( array(
+		'apiUrl' => esc_url_raw( rest_url( 'cityu/v1/classroom' ) ),
+		'nonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+		'canManage' => current_user_can( 'edit_others_posts' ),
+		'logoUrl' => get_theme_mod( 'custom_logo' ) ? wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' ) : '',
+		'teacherName' => 'Mr Rohim',
+		'courseName' => 'Software Development',
+	) ) . ';', 'before' );
 }
-add_action( 'wp_enqueue_scripts', 'cityu_academic_enqueue_assets' );
+add_action( 'wp_enqueue_scripts', 'cityu_classroom_assets' );
 
-function cityu_academic_can_manage() {
-	return current_user_can( 'edit_others_posts' );
-}
-
-function cityu_academic_register_routes() {
-	$entities = '(?P<entity>students|teachers|courses)';
-	register_rest_route(
-		'cityu/v1',
-		'/records/' . $entities,
-		array(
-			array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_academic_list', 'permission_callback' => 'cityu_academic_can_manage' ),
-			array( 'methods' => WP_REST_Server::CREATABLE, 'callback' => 'cityu_academic_create', 'permission_callback' => 'cityu_academic_can_manage' ),
-		)
-	);
-	register_rest_route(
-		'cityu/v1',
-		'/records/' . $entities . '/(?P<id>\d+)',
-		array(
-			array( 'methods' => WP_REST_Server::EDITABLE, 'callback' => 'cityu_academic_update', 'permission_callback' => 'cityu_academic_can_manage' ),
-			array( 'methods' => WP_REST_Server::DELETABLE, 'callback' => 'cityu_academic_delete', 'permission_callback' => 'cityu_academic_can_manage' ),
-		)
-	);
-}
-add_action( 'rest_api_init', 'cityu_academic_register_routes' );
-
-function cityu_academic_fields( $entity ) {
+function cityu_classroom_can_manage() { return current_user_can( 'edit_others_posts' ); }
+function cityu_classroom_entities() { return '(?P<entity>students|notices|classes|notes|assignments|assessments|grades)'; }
+function cityu_classroom_fields( $entity ) {
 	$fields = array(
-		'students' => array( 'studentId', 'name', 'email', 'department', 'program', 'year', 'status' ),
-		'teachers' => array( 'employeeId', 'name', 'email', 'department', 'designation', 'courses', 'status' ),
-		'courses' => array( 'courseCode', 'title', 'department', 'instructor', 'credits', 'semester', 'capacity', 'status' ),
+		'students' => array( 'studentId', 'name', 'email', 'program', 'year', 'status' ),
+		'notices' => array( 'title', 'message', 'priority', 'postedAt', 'status' ),
+		'classes' => array( 'title', 'startsAt', 'meetingUrl', 'description', 'status' ),
+		'notes' => array( 'title', 'topic', 'description', 'resourceUrl', 'publishedAt', 'status' ),
+		'assignments' => array( 'title', 'description', 'dueAt', 'maxMarks', 'resourceUrl', 'status' ),
+		'assessments' => array( 'title', 'kind', 'scheduledAt', 'duration', 'maxMarks', 'assessmentUrl', 'questions', 'status' ),
+		'grades' => array( 'studentId', 'studentName', 'assessment', 'score', 'maxMarks', 'feedback', 'gradedAt', 'status' ),
 	);
 	return isset( $fields[ $entity ] ) ? $fields[ $entity ] : array();
 }
-
-function cityu_academic_record_data( $post, $entity ) {
+function cityu_classroom_statuses( $entity ) {
+	$statuses = array(
+		'students' => array( 'Enrolled', 'On leave', 'Completed' ),
+		'notices' => array( 'Published', 'Draft' ),
+		'classes' => array( 'Scheduled', 'Live', 'Completed', 'Cancelled' ),
+		'notes' => array( 'Published', 'Draft' ),
+		'assignments' => array( 'Open', 'Closed', 'Draft' ),
+		'assessments' => array( 'Draft', 'Scheduled', 'Open', 'Completed' ),
+		'grades' => array( 'Graded', 'Pending review' ),
+	);
+	return isset( $statuses[ $entity ] ) ? $statuses[ $entity ] : array();
+}
+function cityu_classroom_record_data( $post, $entity ) {
 	$record = array( 'id' => (int) $post->ID );
-	foreach ( cityu_academic_fields( $entity ) as $field ) {
+	foreach ( cityu_classroom_fields( $entity ) as $field ) {
 		$value = get_post_meta( $post->ID, '_cityu_' . $entity . '_' . $field, true );
-		if ( in_array( $field, array( 'year', 'credits', 'capacity' ), true ) ) {
-			$value = '' === $value ? '' : (int) $value;
-		}
+		if ( in_array( $field, array( 'year', 'maxMarks', 'duration', 'score' ), true ) ) { $value = '' === $value ? '' : (int) $value; }
 		$record[ $field ] = $value;
 	}
 	return $record;
 }
-
-function cityu_academic_list( WP_REST_Request $request ) {
-	$entity = sanitize_key( $request['entity'] );
-	$posts = get_posts(
-		array(
-			'post_type' => 'cityu_academic_record',
-			'post_status' => array( 'publish', 'private' ),
-			'posts_per_page' => 500,
-			'orderby' => 'title',
-			'order' => 'ASC',
-			'meta_key' => '_cityu_entity',
-			'meta_value' => $entity,
-		)
-	);
-	return rest_ensure_response( array_map( function( $post ) use ( $entity ) { return cityu_academic_record_data( $post, $entity ); }, $posts ) );
+function cityu_classroom_routes() {
+	$entity = cityu_classroom_entities();
+	register_rest_route( 'cityu/v1', '/classroom/' . $entity, array(
+		array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_list', 'permission_callback' => 'cityu_classroom_can_manage' ),
+		array( 'methods' => WP_REST_Server::CREATABLE, 'callback' => 'cityu_classroom_create', 'permission_callback' => 'cityu_classroom_can_manage' ),
+	) );
+	register_rest_route( 'cityu/v1', '/classroom/' . $entity . '/(?P<id>\d+)', array(
+		array( 'methods' => WP_REST_Server::EDITABLE, 'callback' => 'cityu_classroom_update', 'permission_callback' => 'cityu_classroom_can_manage' ),
+		array( 'methods' => WP_REST_Server::DELETABLE, 'callback' => 'cityu_classroom_delete', 'permission_callback' => 'cityu_classroom_can_manage' ),
+	) );
 }
+add_action( 'rest_api_init', 'cityu_classroom_routes' );
 
-function cityu_academic_validate( WP_REST_Request $request, $entity, $exclude_id = 0 ) {
-	$allowed_statuses = array(
-		'students' => array( 'Enrolled', 'On leave', 'Graduated' ),
-		'teachers' => array( 'Active', 'On leave', 'Inactive' ),
-		'courses' => array( 'Open', 'In progress', 'Completed', 'Draft' ),
-	);
-	$numeric_fields = array( 'year', 'credits', 'capacity' );
-	$record = array();
-	foreach ( cityu_academic_fields( $entity ) as $field ) {
-		$value = $request->get_param( $field );
-		if ( 'email' === $field ) {
-			$value = sanitize_email( $value );
-		} elseif ( in_array( $field, $numeric_fields, true ) ) {
-			$value = absint( $value );
-		} else {
-			$value = sanitize_text_field( $value );
-		}
-		$record[ $field ] = $value;
-	}
+function cityu_classroom_list( WP_REST_Request $request ) {
+	$entity = sanitize_key( $request['entity'] );
+	$posts = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => array( 'private', 'publish' ), 'posts_per_page' => 500, 'orderby' => 'date', 'order' => 'DESC', 'meta_key' => '_cityu_entity', 'meta_value' => $entity ) );
+	return rest_ensure_response( array_map( function( $post ) use ( $entity ) { return cityu_classroom_record_data( $post, $entity ); }, $posts ) );
+}
+function cityu_classroom_validate( WP_REST_Request $request, $entity ) {
 	$required = array(
-		'students' => array( 'studentId', 'name', 'email', 'department', 'program' ),
-		'teachers' => array( 'employeeId', 'name', 'email', 'department', 'designation' ),
-		'courses' => array( 'courseCode', 'title', 'department', 'instructor', 'semester' ),
+		'students' => array( 'studentId', 'name', 'email', 'program', 'year' ), 'notices' => array( 'title', 'message' ),
+		'classes' => array( 'title', 'startsAt', 'meetingUrl' ), 'notes' => array( 'title', 'topic', 'resourceUrl' ),
+		'assignments' => array( 'title', 'description', 'dueAt', 'maxMarks' ),
+		'assessments' => array( 'title', 'kind', 'scheduledAt', 'duration', 'maxMarks', 'questions' ),
+		'grades' => array( 'studentId', 'studentName', 'assessment', 'score', 'maxMarks' ),
 	);
+	$numeric = array( 'year', 'maxMarks', 'duration', 'score' );
+	$urls = array( 'meetingUrl', 'resourceUrl', 'assessmentUrl' );
+	$record = array();
+	foreach ( cityu_classroom_fields( $entity ) as $field ) {
+		$value = $request->get_param( $field );
+		if ( in_array( $field, $numeric, true ) ) { $value = absint( $value ); }
+		elseif ( in_array( $field, $urls, true ) ) { $value = esc_url_raw( $value ); }
+		elseif ( in_array( $field, array( 'message', 'description', 'feedback', 'questions' ), true ) ) { $value = sanitize_textarea_field( $value ); }
+		else { $value = sanitize_text_field( $value ); }
+		$record[ $field ] = $value;
+	}
 	foreach ( $required[ $entity ] as $field ) {
-		if ( empty( $record[ $field ] ) ) {
-			return new WP_Error( 'cityu_required_field', 'Please complete all required fields.', array( 'status' => 400 ) );
+		if ( '' === (string) $record[ $field ] ) { return new WP_Error( 'cityu_required', 'Please complete all required fields.', array( 'status' => 400 ) ); }
+	}
+	if ( 'students' === $entity && ! is_email( $record['email'] ) ) { return new WP_Error( 'cityu_student_email', 'Enter a valid student email address for class notifications.', array( 'status' => 400 ) ); }
+	if ( ! in_array( $record['status'], cityu_classroom_statuses( $entity ), true ) ) { return new WP_Error( 'cityu_status', 'Choose a valid status.', array( 'status' => 400 ) ); }
+	if ( 'students' === $entity && ( $record['year'] < 1 || $record['year'] > 6 ) ) { return new WP_Error( 'cityu_year', 'Study year must be between 1 and 6.', array( 'status' => 400 ) ); }
+	if ( in_array( $entity, array( 'assignments', 'assessments', 'grades' ), true ) && ( $record['maxMarks'] < 1 || $record['maxMarks'] > 1000 ) ) { return new WP_Error( 'cityu_marks', 'Maximum marks must be from 1 to 1000.', array( 'status' => 400 ) ); }
+	if ( 'grades' === $entity && $record['score'] > $record['maxMarks'] ) { return new WP_Error( 'cityu_score', 'Score cannot exceed maximum marks.', array( 'status' => 400 ) ); }
+	if ( 'classes' === $entity && ( 0 !== strpos( $record['meetingUrl'], 'https://' ) ) ) { return new WP_Error( 'cityu_meeting_url', 'Online class meeting links must use HTTPS.', array( 'status' => 400 ) ); }
+	if ( 'assessments' === $entity && $record['assessmentUrl'] && 0 !== strpos( $record['assessmentUrl'], 'https://' ) ) { return new WP_Error( 'cityu_assessment_url', 'Student quiz and exam links must use HTTPS.', array( 'status' => 400 ) ); }
+	if ( 'assessments' === $entity ) {
+		if ( $record['duration'] < 1 || $record['duration'] > 600 ) { return new WP_Error( 'cityu_duration', 'Assessment duration must be from 1 to 600 minutes.', array( 'status' => 400 ) ); }
+		$questions = json_decode( $record['questions'], true );
+		if ( ! is_array( $questions ) || count( $questions ) < 1 || count( $questions ) > 50 ) { return new WP_Error( 'cityu_questions', 'Quiz questions must be valid JSON with 1–50 questions.', array( 'status' => 400 ) ); }
+		$clean_questions = array();
+		foreach ( $questions as $question ) {
+			if ( ! is_array( $question ) || empty( $question['question'] ) || empty( $question['options'] ) || ! isset( $question['answer'], $question['marks'] ) || ! is_numeric( $question['answer'] ) || ! is_numeric( $question['marks'] ) || (int) $question['answer'] < 0 || (int) $question['answer'] >= count( $question['options'] ) || (int) $question['marks'] < 1 ) { return new WP_Error( 'cityu_question_format', 'Each multiple-choice question needs text, options, a valid answer index, and positive marks.', array( 'status' => 400 ) ); }
+			$clean_options = array();
+			foreach ( $question['options'] as $option ) { $clean_options[] = sanitize_text_field( $option ); }
+			$clean_questions[] = array( 'question' => sanitize_textarea_field( $question['question'] ), 'options' => $clean_options, 'answer' => (int) $question['answer'], 'marks' => (int) $question['marks'] );
 		}
+		if ( array_sum( array_column( $clean_questions, 'marks' ) ) > $record['maxMarks'] ) { return new WP_Error( 'cityu_question_marks', 'Question marks cannot exceed the assessment total.', array( 'status' => 400 ) ); }
+		$record['questions'] = wp_json_encode( $clean_questions );
 	}
-	if ( in_array( $entity, array( 'students', 'teachers' ), true ) && ! is_email( isset( $record['email'] ) ? $record['email'] : '' ) ) {
-		return new WP_Error( 'cityu_invalid_email', 'Please enter a valid university email address.', array( 'status' => 400 ) );
-	}
-	if ( ! in_array( $request->get_param( 'status' ), $allowed_statuses[ $entity ], true ) ) {
-		return new WP_Error( 'cityu_invalid_status', 'Please choose a valid record status.', array( 'status' => 400 ) );
-	}
-	if ( 'students' === $entity && ( $record['year'] < 1 || $record['year'] > 12 ) ) {
-		return new WP_Error( 'cityu_invalid_year', 'Study year must be between 1 and 12.', array( 'status' => 400 ) );
-	}
-	if ( 'courses' === $entity && ( $record['credits'] < 1 || $record['credits'] > 12 ) ) {
-		return new WP_Error( 'cityu_invalid_credits', 'Course credits must be between 1 and 12.', array( 'status' => 400 ) );
-	}
-	$identifiers = array( 'students' => 'studentId', 'teachers' => 'employeeId', 'courses' => 'courseCode' );
-	$identifier  = $identifiers[ $entity ];
-	$duplicates = get_posts(
-		array(
-			'post_type' => 'cityu_academic_record',
-			'post_status' => array( 'publish', 'private', 'draft' ),
-			'posts_per_page' => 1,
-			'post__not_in' => $exclude_id ? array( $exclude_id ) : array(),
-			'meta_query' => array(
-				'relation' => 'AND',
-				array( 'key' => '_cityu_entity', 'value' => $entity ),
-				array( 'key' => '_cityu_' . $entity . '_' . $identifier, 'value' => $record[ $identifier ] ),
-			),
-		)
-	);
-	if ( $duplicates ) {
-		return new WP_Error( 'cityu_duplicate_identifier', 'That ID or course code is already in use.', array( 'status' => 409 ) );
+	if ( in_array( $entity, array( 'students', 'grades' ), true ) ) {
+		$student_id = $record['studentId'];
+		$duplicates = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => array( 'private', 'publish', 'draft' ), 'posts_per_page' => 1, 'meta_query' => array( array( 'key' => '_cityu_entity', 'value' => 'students' ), array( 'key' => '_cityu_students_studentId', 'value' => $student_id ) ) ) );
+		if ( 'students' === $entity && $duplicates ) { return new WP_Error( 'cityu_duplicate_student', 'That student ID is already in the class roster.', array( 'status' => 409 ) ); }
+		if ( 'grades' === $entity && ! $duplicates ) { return new WP_Error( 'cityu_unknown_student', 'Select a student in the class roster before grading.', array( 'status' => 400 ) ); }
 	}
 	return $record;
 }
+function cityu_classroom_notify_enrolled_students( $entity, $record ) {
+	$active_states = array( 'notices' => 'Published', 'classes' => 'Scheduled', 'notes' => 'Published', 'assignments' => 'Open', 'assessments' => 'Scheduled' );
+	if ( ! isset( $active_states[ $entity ] ) || $active_states[ $entity ] !== $record['status'] ) { return 0; }
+	$students = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => array( 'private', 'publish' ), 'posts_per_page' => 40, 'meta_query' => array( array( 'key' => '_cityu_entity', 'value' => 'students' ), array( 'key' => '_cityu_students_status', 'value' => 'Enrolled' ) ) ) );
+	$emails = array();
+	foreach ( $students as $student ) {
+		$email = sanitize_email( get_post_meta( $student->ID, '_cityu_students_email', true ) );
+		if ( is_email( $email ) ) { $emails[] = $email; }
+	}
+	$subject_line = isset( $record['title'] ) ? $record['title'] : 'Classroom update';
+	$type_labels = array( 'notices' => 'Class notice', 'classes' => 'Online class scheduled', 'notes' => 'New learning resource', 'assignments' => 'New assignment', 'assessments' => 'Assessment scheduled' );
+	$body = ( isset( $type_labels[ $entity ] ) ? $type_labels[ $entity ] : 'Class update' ) . ": " . $subject_line . "\n\n";
+	if ( ! empty( $record['message'] ) ) { $body .= $record['message'] . "\n\n"; }
+	if ( ! empty( $record['description'] ) ) { $body .= $record['description'] . "\n\n"; }
+	if ( ! empty( $record['startsAt'] ) ) { $body .= 'Starts: ' . $record['startsAt'] . "\n"; }
+	if ( ! empty( $record['dueAt'] ) ) { $body .= 'Due: ' . $record['dueAt'] . "\n"; }
+	if ( ! empty( $record['scheduledAt'] ) ) { $body .= 'Scheduled: ' . $record['scheduledAt'] . "\n"; }
+	if ( ! empty( $record['meetingUrl'] ) ) { $body .= 'Join class: ' . $record['meetingUrl'] . "\n"; }
+	if ( ! empty( $record['assessmentUrl'] ) ) { $body .= 'Open assessment: ' . $record['assessmentUrl'] . "\n"; }
+	if ( ! empty( $record['resourceUrl'] ) ) { $body .= 'Open resource: ' . $record['resourceUrl'] . "\n"; }
+	$body .= "\n— " . ( function_exists( 'get_option' ) ? 'Mr Rohim' : 'Course teacher' ) . "\nSoftware Development · City University Bangladesh";
+	$sent = 0;
+	$subject = '[Software Development] ' . ( isset( $type_labels[ $entity ] ) ? $type_labels[ $entity ] : 'Class update' );
+	foreach ( array_unique( $emails ) as $email ) {
+		if ( wp_mail( $email, $subject, $body ) ) { $sent++; }
+	}
+	return $sent;
+}
 
-function cityu_academic_save( $record, $entity, $post_id = 0 ) {
-	$title_field = 'courses' === $entity ? 'title' : 'name';
-	$post = array( 'post_type' => 'cityu_academic_record', 'post_status' => 'private', 'post_title' => $record[ $title_field ] );
+function cityu_classroom_save( $record, $entity, $post_id = 0 ) {
+	$previous_status = $post_id ? get_post_meta( $post_id, '_cityu_' . $entity . '_status', true ) : '';
+	$title_field = in_array( $entity, array( 'students', 'teachers' ), true ) ? 'name' : 'title';
+	$title = isset( $record[ $title_field ] ) ? $record[ $title_field ] : ( isset( $record['assessment'] ) ? $record['assessment'] : $record['studentName'] );
+	$post = array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'post_title' => $title );
 	if ( $post_id ) { $post['ID'] = $post_id; }
-	$saved_id = wp_insert_post( $post, true );
-	if ( is_wp_error( $saved_id ) ) { return $saved_id; }
-	update_post_meta( $saved_id, '_cityu_entity', $entity );
-	foreach ( $record as $field => $value ) {
-		update_post_meta( $saved_id, '_cityu_' . $entity . '_' . $field, $value );
+	$id = wp_insert_post( $post, true );
+	if ( is_wp_error( $id ) ) { return $id; }
+	update_post_meta( $id, '_cityu_entity', $entity );
+	foreach ( $record as $field => $value ) { update_post_meta( $id, '_cityu_' . $entity . '_' . $field, $value ); }
+	$response = cityu_classroom_record_data( get_post( $id ), $entity );
+	$active_states = array( 'notices' => 'Published', 'classes' => 'Scheduled', 'notes' => 'Published', 'assignments' => 'Open', 'assessments' => 'Scheduled' );
+	if ( isset( $active_states[ $entity ] ) && $active_states[ $entity ] === $record['status'] && $previous_status !== $record['status'] ) {
+		$response['emailsSent'] = cityu_classroom_notify_enrolled_students( $entity, $record );
 	}
-	return rest_ensure_response( cityu_academic_record_data( get_post( $saved_id ), $entity ) );
+	return rest_ensure_response( $response );
 }
-
-function cityu_academic_create( WP_REST_Request $request ) {
-	$entity = sanitize_key( $request['entity'] );
-	$record = cityu_academic_validate( $request, $entity );
-	return is_wp_error( $record ) ? $record : cityu_academic_save( $record, $entity );
+function cityu_classroom_create( WP_REST_Request $request ) {
+	$entity = sanitize_key( $request['entity'] ); $record = cityu_classroom_validate( $request, $entity );
+	return is_wp_error( $record ) ? $record : cityu_classroom_save( $record, $entity );
 }
-
-function cityu_academic_update( WP_REST_Request $request ) {
-	$entity = sanitize_key( $request['entity'] );
-	$post = get_post( absint( $request['id'] ) );
-	if ( ! $post || 'cityu_academic_record' !== $post->post_type || $entity !== get_post_meta( $post->ID, '_cityu_entity', true ) ) {
-		return new WP_Error( 'cityu_record_not_found', 'Academic record not found.', array( 'status' => 404 ) );
-	}
-	$record = cityu_academic_validate( $request, $entity, $post->ID );
-	return is_wp_error( $record ) ? $record : cityu_academic_save( $record, $entity, $post->ID );
+function cityu_classroom_update( WP_REST_Request $request ) {
+	$entity = sanitize_key( $request['entity'] ); $post = get_post( absint( $request['id'] ) );
+	if ( ! $post || 'cityu_classroom_record' !== $post->post_type || $entity !== get_post_meta( $post->ID, '_cityu_entity', true ) ) { return new WP_Error( 'cityu_not_found', 'Classroom record not found.', array( 'status' => 404 ) ); }
+	$record = cityu_classroom_validate( $request, $entity );
+	return is_wp_error( $record ) ? $record : cityu_classroom_save( $record, $entity, $post->ID );
 }
-
-function cityu_academic_delete( WP_REST_Request $request ) {
-	$entity = sanitize_key( $request['entity'] );
-	$post = get_post( absint( $request['id'] ) );
-	if ( ! $post || 'cityu_academic_record' !== $post->post_type || $entity !== get_post_meta( $post->ID, '_cityu_entity', true ) ) {
-		return new WP_Error( 'cityu_record_not_found', 'Academic record not found.', array( 'status' => 404 ) );
-	}
+function cityu_classroom_delete( WP_REST_Request $request ) {
+	$entity = sanitize_key( $request['entity'] ); $post = get_post( absint( $request['id'] ) );
+	if ( ! $post || 'cityu_classroom_record' !== $post->post_type || $entity !== get_post_meta( $post->ID, '_cityu_entity', true ) ) { return new WP_Error( 'cityu_not_found', 'Classroom record not found.', array( 'status' => 404 ) ); }
 	wp_delete_post( $post->ID, true );
 	return rest_ensure_response( array( 'deleted' => true ) );
 }
