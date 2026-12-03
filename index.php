@@ -1,8 +1,8 @@
 <?php
 /**
- * Northstar University department dashboard.
+ * City University department dashboard.
  *
- * @package Northstar_Departments
+ * @package City_University_Departments
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#20283a">
-	<meta name="description" content="University department management dashboard for academic teams and campus administrators.">
+	<meta name="description" content="City University Bangladesh department management dashboard for academic teams and administrators.">
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
