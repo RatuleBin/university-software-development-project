@@ -1,6 +1,6 @@
 # City University Academic Management — WordPress theme
 
-A responsive academic-administration dashboard for managing three core university record sets: **students, teachers, and courses**. The interface includes searchable directories, status and department filters, create/edit/delete forms, summary counts, and CSV import/export with a round-trip column template for each directory. Course forms suggest teachers and departments from existing records.
+A responsive academic-administration dashboard for managing three core university record sets: **students, teachers, and courses**. The interface opens on a live overview dashboard with summary cards, department coverage, record-health counts, and quick actions into each directory. Students, teachers, and courses have searchable directories, status and department filters, create/edit/delete forms, and CSV import/export with a round-trip template for each record type. Course forms suggest teachers and departments from existing records.
 
 ## Install
 
