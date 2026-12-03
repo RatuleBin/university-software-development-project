@@ -32,8 +32,10 @@ function cityu_classroom_assets() {
 		'apiUrl' => esc_url_raw( rest_url( 'cityu/v1/classroom' ) ),
 		'nonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 		'canManage' => current_user_can( 'edit_others_posts' ),
+		'canParticipate' => current_user_can( 'edit_others_posts' ) || cityu_classroom_is_enrolled(),
 		'logoUrl' => get_theme_mod( 'custom_logo' ) ? wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' ) : '',
 		'teacherName' => 'Mr Rohim',
+		'userName' => is_user_logged_in() ? wp_get_current_user()->display_name : '',
 		'courseName' => 'Software Development',
 	) ) . ';', 'before' );
 }
@@ -73,6 +75,63 @@ function cityu_classroom_record_data( $post, $entity ) {
 		$record[ $field ] = $value;
 	}
 	return $record;
+}
+function cityu_classroom_is_enrolled() {
+	if ( ! is_user_logged_in() ) { return false; }
+	$user = wp_get_current_user();
+	$matches = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => array( 'private', 'publish' ), 'posts_per_page' => 1, 'meta_query' => array( array( 'key' => '_cityu_entity', 'value' => 'students' ), array( 'key' => '_cityu_students_email', 'value' => $user->user_email ), array( 'key' => '_cityu_students_status', 'value' => 'Enrolled' ) ) ) );
+	return ! empty( $matches );
+}
+function cityu_classroom_can_participate() { return cityu_classroom_can_manage() || cityu_classroom_is_enrolled(); }
+function cityu_classroom_community_routes() {
+	register_rest_route( 'cityu/v1', '/classroom/community/(?P<kind>discussions|questions)', array(
+		array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_community_list', 'permission_callback' => 'cityu_classroom_can_participate' ),
+		array( 'methods' => WP_REST_Server::CREATABLE, 'callback' => 'cityu_classroom_community_create', 'permission_callback' => 'cityu_classroom_can_participate' ),
+	) );
+	register_rest_route( 'cityu/v1', '/classroom/community/(?P<kind>discussions|questions)/(?P<id>\\d+)/replies', array( 'methods' => WP_REST_Server::CREATABLE, 'callback' => 'cityu_classroom_community_reply', 'permission_callback' => 'cityu_classroom_can_participate' ) );
+}
+add_action( 'rest_api_init', 'cityu_classroom_community_routes' );
+function cityu_classroom_community_data( $post, $kind ) {
+	$user = get_user_by( 'id', (int) get_post_meta( $post->ID, '_cityu_author_id', true ) );
+	$item = array( 'id' => (int) $post->ID, 'title' => get_post_meta( $post->ID, '_cityu_title', true ), 'message' => get_post_meta( $post->ID, '_cityu_message', true ), 'createdAt' => get_post_meta( $post->ID, '_cityu_created_at', true ), 'author' => get_post_meta( $post->ID, '_cityu_author_name', true ), 'replies' => get_post_meta( $post->ID, '_cityu_replies', true ) ?: array() );
+	if ( 'questions' === $kind && ! cityu_classroom_can_manage() && (int) get_post_meta( $post->ID, '_cityu_author_id', true ) !== get_current_user_id() ) { return false; }
+	if ( 'questions' === $kind && cityu_classroom_can_manage() ) { $item['studentEmail'] = $user ? $user->user_email : ''; }
+	return $item;
+}
+function cityu_classroom_community_list( WP_REST_Request $request ) {
+	$kind = sanitize_key( $request['kind'] );
+	$posts = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'posts_per_page' => 100, 'orderby' => 'date', 'order' => 'DESC', 'meta_key' => '_cityu_kind', 'meta_value' => $kind ) );
+	$items = array();
+	foreach ( $posts as $post ) { $item = cityu_classroom_community_data( $post, $kind ); if ( $item ) { $items[] = $item; } }
+	return rest_ensure_response( $items );
+}
+function cityu_classroom_community_create( WP_REST_Request $request ) {
+	$kind = sanitize_key( $request['kind'] );
+	$title = sanitize_text_field( $request->get_param( 'title' ) );
+	$message = sanitize_textarea_field( $request->get_param( 'message' ) );
+	if ( '' === $title || '' === $message || strlen( $message ) > 5000 || strlen( $title ) > 180 ) { return new WP_Error( 'cityu_community_input', 'Please provide a title and message within the character limits.', array( 'status' => 400 ) ); }
+	$user = wp_get_current_user();
+	$id = wp_insert_post( array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'post_title' => $title ), true );
+	if ( is_wp_error( $id ) ) { return $id; }
+	update_post_meta( $id, '_cityu_kind', $kind );
+	update_post_meta( $id, '_cityu_title', $title );
+	update_post_meta( $id, '_cityu_message', $message );
+	update_post_meta( $id, '_cityu_author_id', get_current_user_id() );
+	update_post_meta( $id, '_cityu_author_name', cityu_classroom_can_manage() ? 'Mr Rohim' : sanitize_text_field( $user->display_name ) );
+	update_post_meta( $id, '_cityu_created_at', current_time( 'mysql' ) );
+	update_post_meta( $id, '_cityu_replies', array() );
+	return rest_ensure_response( cityu_classroom_community_data( get_post( $id ), $kind ) );
+}
+function cityu_classroom_community_reply( WP_REST_Request $request ) {
+	$kind = sanitize_key( $request['kind'] ); $post = get_post( absint( $request['id'] ) );
+	if ( ! $post || 'cityu_classroom_record' !== $post->post_type || $kind !== get_post_meta( $post->ID, '_cityu_kind', true ) ) { return new WP_Error( 'cityu_not_found', 'Classroom post not found.', array( 'status' => 404 ) ); }
+	if ( 'questions' === $kind && ! cityu_classroom_can_manage() && (int) get_post_meta( $post->ID, '_cityu_author_id', true ) !== get_current_user_id() ) { return new WP_Error( 'cityu_forbidden', 'You can only view and reply to your own teacher questions.', array( 'status' => 403 ) ); }
+	$message = sanitize_textarea_field( $request->get_param( 'message' ) );
+	if ( '' === $message || strlen( $message ) > 3000 ) { return new WP_Error( 'cityu_reply_input', 'Write a reply of up to 3,000 characters.', array( 'status' => 400 ) ); }
+	$user = wp_get_current_user(); $replies = get_post_meta( $post->ID, '_cityu_replies', true ); if ( ! is_array( $replies ) ) { $replies = array(); }
+	$replies[] = array( 'author' => cityu_classroom_can_manage() ? 'Mr Rohim' : sanitize_text_field( $user->display_name ), 'message' => $message, 'createdAt' => current_time( 'mysql' ) );
+	update_post_meta( $post->ID, '_cityu_replies', $replies );
+	return rest_ensure_response( cityu_classroom_community_data( get_post( $post->ID ), $kind ) );
 }
 function cityu_classroom_routes() {
 	$entity = cityu_classroom_entities();
