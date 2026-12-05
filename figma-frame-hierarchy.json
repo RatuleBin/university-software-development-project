@@ -4,8 +4,8 @@
     { "name": "00 Foundations", "frames": ["Color primitives", "Typography / Inter", "Spacing and grid", "Elevation and radius", "Icon library", "Teacher and student modes"] },
     { "name": "01 Components", "frames": ["Buttons / 6 variants × 4 sizes × 2 modes × 5 states", "Inputs / 8 types × 3 sizes × 2 modes × 6 states", "Badges", "Avatars", "Cards", "Data table", "Form field", "Navigation item", "Toast and alert", "Modal and drawer", "Empty state"] },
     { "name": "02 Patterns", "frames": ["Teacher layout", "Student layout", "Responsive sidebar and bottom tabs", "Data table toolbar", "Private question privacy banner", "Jitsi video room and attendance"] },
-    { "name": "03 Teacher Screens", "frames": ["Class overview", "Student roster", "Notices", "Online classes", "Routine management", "Notes and resources", "Assignments", "Quizzes and exams", "Gradebook", "Student discussion", "Ask Mr Rohim inbox"] },
-    { "name": "04 Student Screens", "frames": ["Student classroom home", "Join live class", "Class discussion", "Ask Mr Rohim / private thread"] },
+    { "name": "03 Teacher Screens", "frames": ["Class overview", "Student roster", "Notices", "Online classes", "Calendar and deadlines", "Routine management", "Notes and resources", "Assignments", "Quizzes and exams", "Gradebook", "Student discussion", "Ask Mr Rohim inbox"] },
+    { "name": "04 Student Screens", "frames": ["Student classroom home", "Calendar and deadlines", "Join live class", "Class discussion", "Ask Mr Rohim / private thread"] },
     { "name": "05 Responsive Views", "frames": ["Mobile / 375px", "Tablet / 768px", "Desktop / 1440px", "Wide / 1920px"] },
     { "name": "06 Prototypes", "frames": ["Teacher starts class → Jitsi → attendance", "Student joins class → attendance", "Import roster CSV", "Private student Q&A"] },
     { "name": "07 Handoff", "frames": ["Design tokens", "Component variants", "Breakpoints and grid", "Accessibility and contrast", "WordPress REST integration", "Video/Jitsi integration notes"] }

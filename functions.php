@@ -25,7 +25,7 @@ add_action( 'init', 'cityu_classroom_register_type' );
 
 function cityu_classroom_assets() {
 	$version = wp_get_theme()->get( 'Version' );
-	wp_enqueue_style( 'cityu-classroom-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', array(), null );
+	wp_enqueue_style( 'cityu-classroom-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap', array(), null );
 	wp_enqueue_style( 'cityu-classroom', get_stylesheet_uri(), array( 'cityu-classroom-fonts' ), $version );
 	wp_enqueue_script( 'cityu-classroom', get_template_directory_uri() . '/app.js', array(), $version, true );
 	wp_add_inline_script( 'cityu-classroom', 'window.ClassroomConfig = ' . wp_json_encode( array(
@@ -381,7 +381,27 @@ function cityu_classroom_attendance( WP_REST_Request $request ) {
 	$entry['lastEventAt'] = $now; $entry['lastEvent'] = $event; $all[ $user_id ] = $entry; update_post_meta( $class->ID, '_cityu_attendance', $all );
 	return rest_ensure_response( array( 'recorded' => true, 'event' => $event ) );
 }
+function cityu_classroom_agenda( WP_REST_Request $request ) {
+	$agenda = array();
+	$entities = array(
+		'routines' => array( 'Scheduled' ), 'classes' => array( 'Scheduled', 'Live' ),
+		'assignments' => array( 'Open' ), 'assessments' => array( 'Scheduled', 'Open' ), 'notices' => array( 'Published' ),
+	);
+	foreach ( $entities as $entity => $visible_statuses ) {
+		$posts = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'posts_per_page' => 200, 'orderby' => 'date', 'order' => 'DESC', 'meta_query' => array( array( 'key' => '_cityu_entity', 'value' => $entity ), array( 'key' => '_cityu_' . $entity . '_status', 'value' => $visible_statuses, 'compare' => 'IN' ) ) ) );
+		foreach ( $posts as $post ) {
+			$item = cityu_classroom_record_data( $post, $entity );
+			$item['type'] = $entity;
+			if ( 'classes' === $entity ) { unset( $item['meetingUrl'] ); }
+			if ( 'assessments' === $entity ) { unset( $item['questions'], $item['assessmentUrl'] ); }
+			if ( 'grades' === $entity || 'students' === $entity ) { continue; }
+			$agenda[] = $item;
+		}
+	}
+	return rest_ensure_response( $agenda );
+}
 function cityu_classroom_live_routes() {
+	register_rest_route( 'cityu/v1', '/classroom/agenda', array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_agenda', 'permission_callback' => 'cityu_classroom_can_participate' ) );
 	register_rest_route( 'cityu/v1', '/classroom/live-classes', array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_live_classes', 'permission_callback' => 'cityu_classroom_can_participate' ) );
 	register_rest_route( 'cityu/v1', '/classroom/live-classes/(?P<id>\\d+)/token', array( 'methods' => WP_REST_Server::CREATABLE, 'callback' => 'cityu_classroom_video_token', 'permission_callback' => 'cityu_classroom_can_participate' ) );
 	register_rest_route( 'cityu/v1', '/classroom/live-classes/(?P<id>\\d+)/attendance', array(
