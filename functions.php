@@ -400,6 +400,110 @@ function cityu_classroom_agenda( WP_REST_Request $request ) {
 	}
 	return rest_ensure_response( $agenda );
 }
+function cityu_classroom_student_roster() {
+	if ( ! is_user_logged_in() || cityu_classroom_can_manage() ) { return false; }
+	$user = wp_get_current_user();
+	$matches = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => array( 'private', 'publish' ), 'posts_per_page' => 1, 'meta_query' => array( array( 'key' => '_cityu_entity', 'value' => 'students' ), array( 'key' => '_cityu_students_email', 'value' => $user->user_email ), array( 'key' => '_cityu_students_status', 'value' => 'Enrolled' ) ) ) );
+	return $matches ? $matches[0] : false;
+}
+function cityu_classroom_submission_data( $post ) {
+	$record = array(
+		'id' => (int) $post->ID,
+		'assignmentId' => (int) get_post_meta( $post->ID, '_cityu_assignment_id', true ),
+		'assignmentTitle' => get_post_meta( $post->ID, '_cityu_assignment_title', true ),
+		'studentId' => get_post_meta( $post->ID, '_cityu_submission_studentId', true ),
+		'studentName' => get_post_meta( $post->ID, '_cityu_submission_studentName', true ),
+		'content' => get_post_meta( $post->ID, '_cityu_submission_content', true ),
+		'resourceUrl' => get_post_meta( $post->ID, '_cityu_submission_resourceUrl', true ),
+		'submittedAt' => get_post_meta( $post->ID, '_cityu_submission_submittedAt', true ),
+		'status' => get_post_meta( $post->ID, '_cityu_submission_status', true ),
+		'score' => get_post_meta( $post->ID, '_cityu_submission_score', true ),
+		'feedback' => get_post_meta( $post->ID, '_cityu_submission_feedback', true ),
+	);
+	if ( '' !== $record['score'] ) { $record['score'] = 0 + $record['score']; }
+	return $record;
+}
+function cityu_classroom_my_submissions( WP_REST_Request $request ) {
+	$student = cityu_classroom_student_roster();
+	if ( ! cityu_classroom_can_manage() && ! $student ) { return new WP_Error( 'cityu_enrollment_required', 'Sign in with an enrolled student account to see your submissions.', array( 'status' => 403 ) ); }
+	$args = array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'posts_per_page' => 200, 'orderby' => 'date', 'order' => 'DESC', 'meta_key' => '_cityu_kind', 'meta_value' => 'assignment_submission' );
+	if ( ! cityu_classroom_can_manage() ) { $args['meta_query'] = array( array( 'key' => '_cityu_kind', 'value' => 'assignment_submission' ), array( 'key' => '_cityu_submission_user_id', 'value' => get_current_user_id() ) ); unset( $args['meta_key'], $args['meta_value'] ); }
+	$posts = get_posts( $args );
+	return rest_ensure_response( array_map( 'cityu_classroom_submission_data', $posts ) );
+}
+function cityu_classroom_assignment_submissions( WP_REST_Request $request ) {
+	$assignment = get_post( absint( $request['id'] ) );
+	if ( ! $assignment || 'cityu_classroom_record' !== $assignment->post_type || 'assignments' !== get_post_meta( $assignment->ID, '_cityu_entity', true ) ) { return new WP_Error( 'cityu_assignment_not_found', 'Assignment not found.', array( 'status' => 404 ) ); }
+	$student = cityu_classroom_student_roster();
+	if ( ! cityu_classroom_can_manage() && ! $student ) { return new WP_Error( 'cityu_enrollment_required', 'Only enrolled students can access assignment submissions.', array( 'status' => 403 ) ); }
+	if ( 'GET' === $request->get_method() ) {
+		$args = array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'posts_per_page' => 100, 'orderby' => 'date', 'order' => 'DESC', 'meta_query' => array( array( 'key' => '_cityu_kind', 'value' => 'assignment_submission' ), array( 'key' => '_cityu_assignment_id', 'value' => $assignment->ID ) ) );
+		if ( ! cityu_classroom_can_manage() ) { $args['meta_query'][] = array( 'key' => '_cityu_submission_user_id', 'value' => get_current_user_id() ); }
+		$posts = get_posts( $args );
+		return rest_ensure_response( array_map( 'cityu_classroom_submission_data', $posts ) );
+	}
+	if ( cityu_classroom_can_manage() || 'Open' !== get_post_meta( $assignment->ID, '_cityu_assignments_status', true ) ) { return new WP_Error( 'cityu_submission_closed', 'This assignment is not accepting student submissions.', array( 'status' => 403 ) ); }
+	$student_id = get_post_meta( $student->ID, '_cityu_students_studentId', true );
+	$content = sanitize_textarea_field( $request->get_param( 'content' ) );
+	$url = esc_url_raw( $request->get_param( 'resourceUrl' ) );
+	if ( '' === $content && '' === $url ) { return new WP_Error( 'cityu_submission_empty', 'Add a written response or an HTTPS link to your work.', array( 'status' => 400 ) ); }
+	if ( $url && 0 !== strpos( $url, 'https://' ) ) { return new WP_Error( 'cityu_submission_url', 'Submission links must use HTTPS.', array( 'status' => 400 ) ); }
+	$args = array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'posts_per_page' => 1, 'meta_query' => array( array( 'key' => '_cityu_kind', 'value' => 'assignment_submission' ), array( 'key' => '_cityu_assignment_id', 'value' => $assignment->ID ), array( 'key' => '_cityu_submission_user_id', 'value' => get_current_user_id() ) ) );
+	$existing = get_posts( $args );
+	if ( $existing && 'Graded' === get_post_meta( $existing[0]->ID, '_cityu_submission_status', true ) ) { return new WP_Error( 'cityu_submission_graded', 'This submission has already been graded. Contact your teacher if you need to resubmit.', array( 'status' => 403 ) ); }
+	$now = current_time( 'mysql' );
+	$due = str_replace( 'T', ' ', get_post_meta( $assignment->ID, '_cityu_assignments_dueAt', true ) );
+	$status = $due && $now > $due ? 'Late' : 'Submitted';
+	$title = get_post_meta( $assignment->ID, '_cityu_assignments_title', true );
+	if ( $existing ) { $post_id = $existing[0]->ID; }
+	else {
+		$post_id = wp_insert_post( array( 'post_type' => 'cityu_classroom_record', 'post_status' => 'private', 'post_title' => $title . ' — ' . get_post_meta( $student->ID, '_cityu_students_name', true ) ), true );
+		if ( is_wp_error( $post_id ) ) { return $post_id; }
+		update_post_meta( $post_id, '_cityu_kind', 'assignment_submission' );
+		update_post_meta( $post_id, '_cityu_assignment_id', $assignment->ID );
+		update_post_meta( $post_id, '_cityu_submission_user_id', get_current_user_id() );
+		update_post_meta( $post_id, '_cityu_submission_studentId', $student_id );
+		update_post_meta( $post_id, '_cityu_submission_studentName', get_post_meta( $student->ID, '_cityu_students_name', true ) );
+	}
+	update_post_meta( $post_id, '_cityu_assignment_title', $title );
+	update_post_meta( $post_id, '_cityu_submission_content', $content );
+	update_post_meta( $post_id, '_cityu_submission_resourceUrl', $url );
+	update_post_meta( $post_id, '_cityu_submission_submittedAt', $now );
+	update_post_meta( $post_id, '_cityu_submission_status', $status );
+	delete_post_meta( $post_id, '_cityu_submission_score' );
+	delete_post_meta( $post_id, '_cityu_submission_feedback' );
+	return rest_ensure_response( cityu_classroom_submission_data( get_post( $post_id ) ) );
+}
+function cityu_classroom_review_submission( WP_REST_Request $request ) {
+	if ( ! cityu_classroom_can_manage() ) { return new WP_Error( 'cityu_teacher_only', 'Only the teacher can grade submissions.', array( 'status' => 403 ) ); }
+	$post = get_post( absint( $request['id'] ) );
+	if ( ! $post || 'cityu_classroom_record' !== $post->post_type || 'assignment_submission' !== get_post_meta( $post->ID, '_cityu_kind', true ) ) { return new WP_Error( 'cityu_submission_not_found', 'Submission not found.', array( 'status' => 404 ) ); }
+	$assignment_id = (int) get_post_meta( $post->ID, '_cityu_assignment_id', true );
+	$student_id = get_post_meta( $post->ID, '_cityu_submission_studentId', true );
+	$max = (int) get_post_meta( $assignment_id, '_cityu_assignments_maxMarks', true );
+	$raw_score = $request->get_param( 'score' ); $score = is_numeric( $raw_score ) ? (float) $raw_score : -1; $feedback = sanitize_textarea_field( $request->get_param( 'feedback' ) );
+	if ( $score < 0 || $score > $max ) { return new WP_Error( 'cityu_grade_limit', 'Enter a score from zero up to the assignment total.', array( 'status' => 400 ) ); }
+	update_post_meta( $post->ID, '_cityu_submission_score', $score );
+	update_post_meta( $post->ID, '_cityu_submission_feedback', $feedback );
+	update_post_meta( $post->ID, '_cityu_submission_status', 'Graded' );
+	$student_name = get_post_meta( $post->ID, '_cityu_submission_studentName', true );
+	$title = get_post_meta( $assignment_id, '_cityu_assignments_title', true );
+	$existing_grade = get_posts( array( 'post_type' => 'cityu_classroom_record', 'post_status' => array( 'private', 'publish' ), 'posts_per_page' => 1, 'meta_query' => array( array( 'key' => '_cityu_entity', 'value' => 'grades' ), array( 'key' => '_cityu_grades_studentId', 'value' => $student_id ), array( 'key' => '_cityu_grades_assessment', 'value' => $title ) ) ) );
+	$grade = array( 'studentId' => $student_id, 'studentName' => $student_name, 'assessment' => $title, 'score' => $score, 'maxMarks' => $max, 'feedback' => $feedback, 'gradedAt' => current_time( 'Y-m-d' ), 'status' => 'Graded' );
+	$grade_id = $existing_grade ? $existing_grade[0]->ID : 0;
+	$result = cityu_classroom_save( $grade, 'grades', $grade_id );
+	if ( is_wp_error( $result ) ) { return $result; }
+	return rest_ensure_response( cityu_classroom_submission_data( get_post( $post->ID ) ) );
+}
+function cityu_classroom_submission_routes() {
+	register_rest_route( 'cityu/v1', '/classroom/my-submissions', array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_my_submissions', 'permission_callback' => 'cityu_classroom_can_participate' ) );
+	register_rest_route( 'cityu/v1', '/classroom/assignments/(?P<id>\\d+)/submissions', array(
+		array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_assignment_submissions', 'permission_callback' => 'cityu_classroom_can_participate' ),
+		array( 'methods' => WP_REST_Server::CREATABLE, 'callback' => 'cityu_classroom_assignment_submissions', 'permission_callback' => 'cityu_classroom_can_participate' ),
+	) );
+	register_rest_route( 'cityu/v1', '/classroom/submissions/(?P<id>\\d+)', array( 'methods' => WP_REST_Server::EDITABLE, 'callback' => 'cityu_classroom_review_submission', 'permission_callback' => 'cityu_classroom_can_manage' ) );
+}
+add_action( 'rest_api_init', 'cityu_classroom_submission_routes' );
 function cityu_classroom_live_routes() {
 	register_rest_route( 'cityu/v1', '/classroom/agenda', array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_agenda', 'permission_callback' => 'cityu_classroom_can_participate' ) );
 	register_rest_route( 'cityu/v1', '/classroom/live-classes', array( 'methods' => WP_REST_Server::READABLE, 'callback' => 'cityu_classroom_live_classes', 'permission_callback' => 'cityu_classroom_can_participate' ) );
