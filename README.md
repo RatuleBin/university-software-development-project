@@ -15,7 +15,7 @@ Import [`figma-tokens.json`](figma-tokens.json) into the Figma Tokens plugin and
 - Manage the recurring weekly course routine by day, start/end time, topic, class format, and location.
 - Use a combined weekly/upcoming calendar for live classes, recurring routines, assignment deadlines, assessments, and notices; filter by item type and move between weeks.
 - Post class notices with normal, important, and urgent priority. Publishing a notice emails the enrolled students who have valid addresses on their roster records.
-- Schedule private internal Jitsi video classes. With a self-hosted, JWT-authenticated Jitsi server configured, the teacher starts each session from the class list and students join from their signed-in portal; roster attendance is recorded from conference join/leave events and periodic heartbeats.
+- Schedule private internal Jitsi video classes. With a self-hosted, JWT-authenticated Jitsi server configured, the teacher starts each session from the class list and students join from their signed-in portal; roster attendance is recorded from conference join/leave events and periodic heartbeats, and the teacher can export attendance as CSV.
 - Publish notes, slides, and learning resources using links from the WordPress Media Library.
 - Create assignments with instructions, due dates, marks, and supporting resources.
 - Schedule quizzes/exams, keep a private JSON question bank/answer key, and share an optional student-facing HTTPS assessment link from your chosen platform.
