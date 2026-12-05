@@ -2,6 +2,12 @@
 
 A teacher-focused WordPress classroom workspace for **Mr Rohim’s single Software Development class**, designed around one cohort of 40 students.
 
+## Design system & Figma handoff
+
+The interface follows the supplied Figma quickstart: City University red `#C8102E` for teacher actions, student cyan `#17A2B8` as the student accent, charcoal `#2D2D2D`, neutral surfaces, and Inter typography. Student primary buttons use the darker accessible teal `#117A8B` with white text because the brighter cyan does not meet normal-size text contrast; the specified cyan remains the student accent, focus context, and tint. Role-scoped colors are applied through `data-mode="teacher|student"`.
+
+Import [`figma-tokens.json`](figma-tokens.json) into the Figma Tokens plugin and use [`figma-frame-hierarchy.json`](figma-frame-hierarchy.json) as the page/frame outline. Touch controls have a 44px minimum target, interactive focus rings are visible, and the main workspace includes a keyboard skip link. Keep role variants for teacher red and student teal/cyan in any future components.
+
 ## Teacher workspace features
 
 - Use the supplied City University Bangladesh logo and its charcoal, red, and silver visual identity.

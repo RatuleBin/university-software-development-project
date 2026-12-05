@@ -25,7 +25,7 @@ add_action( 'init', 'cityu_classroom_register_type' );
 
 function cityu_classroom_assets() {
 	$version = wp_get_theme()->get( 'Version' );
-	wp_enqueue_style( 'cityu-classroom-fonts', 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap', array(), null );
+	wp_enqueue_style( 'cityu-classroom-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', array(), null );
 	wp_enqueue_style( 'cityu-classroom', get_stylesheet_uri(), array( 'cityu-classroom-fonts' ), $version );
 	wp_enqueue_script( 'cityu-classroom', get_template_directory_uri() . '/app.js', array(), $version, true );
 	wp_add_inline_script( 'cityu-classroom', 'window.ClassroomConfig = ' . wp_json_encode( array(

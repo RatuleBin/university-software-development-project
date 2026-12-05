@@ -1,0 +1,94 @@
+{
+  "global": {
+    "color": {
+      "brand": {
+        "teacher": { "value": "#C8102E", "type": "color", "description": "Teacher primary, active navigation and focus" },
+        "teacherHover": { "value": "#B00E28", "type": "color" },
+        "student": { "value": "#17A2B8", "type": "color", "description": "Student brand accent; use darker accessible action for white text" },
+        "studentActionAccessible": { "value": "#117A8B", "type": "color", "description": "Accessible student action on white text (WCAG AA target)" },
+        "studentHover": { "value": "#0E6673", "type": "color" },
+        "charcoal": { "value": "#2D2D2D", "type": "color" },
+        "charcoalHover": { "value": "#1A1A1A", "type": "color" },
+        "white": { "value": "#FFFFFF", "type": "color" },
+        "canvas": { "value": "#F8F9FA", "type": "color" },
+        "surface": { "value": "#FFFFFF", "type": "color" },
+        "text": { "value": "#2D2D2D", "type": "color" },
+        "muted": { "value": "#626A73", "type": "color" },
+        "border": { "value": "#DEE2E6", "type": "color" },
+        "teacherTint": { "value": "#FDECEE", "type": "color" },
+        "studentTint": { "value": "#E0F7FA", "type": "color" },
+        "hover": { "value": "#F8F9FA", "type": "color" },
+        "striped": { "value": "#FAFAFA", "type": "color" },
+        "danger": { "value": "#DC3545", "type": "color" },
+        "success": { "value": "#218838", "type": "color" },
+        "info": { "value": "#117A8B", "type": "color" }
+      }
+    },
+    "typography": {
+      "fontFamily": { "base": { "value": "Inter", "type": "fontFamilies" } },
+      "fontSize": {
+        "caption": { "value": "12px", "type": "fontSizes" },
+        "body": { "value": "14px", "type": "fontSizes" },
+        "bodyLarge": { "value": "16px", "type": "fontSizes" },
+        "headingSmall": { "value": "20px", "type": "fontSizes" },
+        "heading": { "value": "28px", "type": "fontSizes" },
+        "display": { "value": "36px", "type": "fontSizes" }
+      },
+      "fontWeight": {
+        "regular": { "value": "400", "type": "fontWeights" },
+        "medium": { "value": "500", "type": "fontWeights" },
+        "semibold": { "value": "600", "type": "fontWeights" },
+        "bold": { "value": "700", "type": "fontWeights" }
+      },
+      "lineHeight": {
+        "tight": { "value": "1.2", "type": "lineHeights" },
+        "normal": { "value": "1.5", "type": "lineHeights" },
+        "relaxed": { "value": "1.65", "type": "lineHeights" }
+      }
+    },
+    "spacing": {
+      "0": { "value": "0px", "type": "spacing" },
+      "1": { "value": "4px", "type": "spacing" },
+      "2": { "value": "8px", "type": "spacing" },
+      "3": { "value": "12px", "type": "spacing" },
+      "4": { "value": "16px", "type": "spacing" },
+      "5": { "value": "20px", "type": "spacing" },
+      "6": { "value": "24px", "type": "spacing" },
+      "8": { "value": "32px", "type": "spacing" },
+      "12": { "value": "48px", "type": "spacing" }
+    },
+    "borderRadius": {
+      "sm": { "value": "4px", "type": "borderRadius" },
+      "md": { "value": "8px", "type": "borderRadius" },
+      "lg": { "value": "12px", "type": "borderRadius" },
+      "full": { "value": "9999px", "type": "borderRadius" }
+    },
+    "boxShadow": {
+      "card": { "value": "0 1px 3px rgba(45,45,45,0.1)", "type": "boxShadow" },
+      "elevated": { "value": "0 8px 24px rgba(45,45,45,0.12)", "type": "boxShadow" }
+    },
+    "layout": {
+      "sidebarWidth": { "value": "280px", "type": "sizing" },
+      "contentMaxWidth": { "value": "1400px", "type": "sizing" },
+      "touchTarget": { "value": "44px", "type": "sizing" },
+      "gridGutter": { "value": "24px", "type": "spacing" }
+    }
+  },
+  "teacher": {
+    "color": {
+      "action": { "value": "{color.brand.teacher}", "type": "color" },
+      "actionHover": { "value": "{color.brand.teacherHover}", "type": "color" },
+      "selectedBorder": { "value": "{color.brand.teacher}", "type": "color" },
+      "privacyBanner": { "value": "{color.brand.teacherTint}", "type": "color" }
+    }
+  },
+  "student": {
+    "color": {
+      "accent": { "value": "{color.brand.student}", "type": "color" },
+      "action": { "value": "{color.brand.studentActionAccessible}", "type": "color" },
+      "actionHover": { "value": "{color.brand.studentHover}", "type": "color" },
+      "selectedBorder": { "value": "{color.brand.student}", "type": "color" },
+      "privacyBanner": { "value": "{color.brand.studentTint}", "type": "color" }
+    }
+  }
+}
