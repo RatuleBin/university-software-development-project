@@ -25,7 +25,7 @@
       }
     },
     "typography": {
-      "fontFamily": { "base": { "value": "Inter", "type": "fontFamilies" } },
+      "fontFamily": { "base": { "value": "Inter", "type": "fontFamilies" }, "display": { "value": "Plus Jakarta Sans", "type": "fontFamilies" } },
       "fontSize": {
         "caption": { "value": "12px", "type": "fontSizes" },
         "body": { "value": "14px", "type": "fontSizes" },

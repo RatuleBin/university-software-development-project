@@ -4,7 +4,7 @@ A teacher-focused WordPress classroom workspace for **Mr Rohim’s single Softwa
 
 ## Design system & Figma handoff
 
-The interface follows the supplied Figma quickstart: City University red `#C8102E` for teacher actions, student cyan `#17A2B8` as the student accent, charcoal `#2D2D2D`, neutral surfaces, and Inter typography. Student primary buttons use the darker accessible teal `#117A8B` with white text because the brighter cyan does not meet normal-size text contrast; the specified cyan remains the student accent, focus context, and tint. Role-scoped colors are applied through `data-mode="teacher|student"`.
+The interface follows the supplied Figma quickstart: City University red `#C8102E` for teacher actions, student cyan `#17A2B8` as the student accent, charcoal `#2D2D2D`, neutral surfaces, and Inter body text paired with Plus Jakarta Sans headings. Student primary buttons use the darker accessible teal `#117A8B` with white text because the brighter cyan does not meet normal-size text contrast; the specified cyan remains the student accent, focus context, and tint. Role-scoped colors are applied through `data-mode="teacher|student"`.
 
 Import [`figma-tokens.json`](figma-tokens.json) into the Figma Tokens plugin and use [`figma-frame-hierarchy.json`](figma-frame-hierarchy.json) as the page/frame outline. Touch controls have a 44px minimum target, interactive focus rings are visible, and the main workspace includes a keyboard skip link. Keep role variants for teacher red and student teal/cyan in any future components.
 
@@ -13,6 +13,7 @@ Import [`figma-tokens.json`](figma-tokens.json) into the Figma Tokens plugin and
 - Use the supplied City University Bangladesh logo and its charcoal, red, and silver visual identity.
 - Maintain the 40-student roster (CSV import/export supported).
 - Manage the recurring weekly course routine by day, start/end time, topic, class format, and location.
+- Use a combined weekly/upcoming calendar for live classes, recurring routines, assignment deadlines, assessments, and notices; filter by item type and move between weeks.
 - Post class notices with normal, important, and urgent priority. Publishing a notice emails the enrolled students who have valid addresses on their roster records.
 - Schedule private internal Jitsi video classes. With a self-hosted, JWT-authenticated Jitsi server configured, the teacher starts each session from the class list and students join from their signed-in portal; roster attendance is recorded from conference join/leave events and periodic heartbeats.
 - Publish notes, slides, and learning resources using links from the WordPress Media Library.
