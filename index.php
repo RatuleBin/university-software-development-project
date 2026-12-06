@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="theme-color" content="#C8102E">
+	<meta name="theme-color" content="#F5F8FC">
 	<meta name="description" content="City University Bangladesh classroom portal for Mr Rohim’s Software Development course.">
 	<?php wp_head(); ?>
 </head>

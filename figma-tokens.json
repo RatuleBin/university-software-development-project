@@ -2,93 +2,313 @@
   "global": {
     "color": {
       "brand": {
-        "teacher": { "value": "#C8102E", "type": "color", "description": "Teacher primary, active navigation and focus" },
-        "teacherHover": { "value": "#B00E28", "type": "color" },
-        "student": { "value": "#17A2B8", "type": "color", "description": "Student brand accent; use darker accessible action for white text" },
-        "studentActionAccessible": { "value": "#117A8B", "type": "color", "description": "Accessible student action on white text (WCAG AA target)" },
-        "studentHover": { "value": "#0E6673", "type": "color" },
-        "charcoal": { "value": "#2D2D2D", "type": "color" },
-        "charcoalHover": { "value": "#1A1A1A", "type": "color" },
-        "white": { "value": "#FFFFFF", "type": "color" },
-        "canvas": { "value": "#F8F9FA", "type": "color" },
-        "surface": { "value": "#FFFFFF", "type": "color" },
-        "text": { "value": "#2D2D2D", "type": "color" },
-        "muted": { "value": "#626A73", "type": "color" },
-        "border": { "value": "#DEE2E6", "type": "color" },
-        "teacherTint": { "value": "#FDECEE", "type": "color" },
-        "studentTint": { "value": "#E0F7FA", "type": "color" },
-        "hover": { "value": "#F8F9FA", "type": "color" },
-        "striped": { "value": "#FAFAFA", "type": "color" },
-        "danger": { "value": "#DC3545", "type": "color" },
-        "success": { "value": "#218838", "type": "color" },
-        "info": { "value": "#117A8B", "type": "color" }
+        "teacher": {
+          "value": "#356FA5",
+          "type": "color",
+          "description": "Lurni-inspired light blue primary brand action"
+        },
+        "teacherHover": {
+          "value": "#285985",
+          "type": "color"
+        },
+        "student": {
+          "value": "#356FA5",
+          "type": "color",
+          "description": "Shared Lurni-inspired student accent"
+        },
+        "studentActionAccessible": {
+          "value": "#356FA5",
+          "type": "color",
+          "description": "Accessible student action on white text (WCAG AA target)"
+        },
+        "studentHover": {
+          "value": "#285985",
+          "type": "color"
+        },
+        "charcoal": {
+          "value": "#151A1E",
+          "type": "color"
+        },
+        "charcoalHover": {
+          "value": "#202930",
+          "type": "color"
+        },
+        "white": {
+          "value": "#FFFFFF",
+          "type": "color"
+        },
+        "canvas": {
+          "value": "#F5F8FC",
+          "type": "color"
+        },
+        "surface": {
+          "value": "#FFFFFF",
+          "type": "color"
+        },
+        "text": {
+          "value": "#26384B",
+          "type": "color"
+        },
+        "muted": {
+          "value": "#64758A",
+          "type": "color"
+        },
+        "border": {
+          "value": "#E2EAF2",
+          "type": "color"
+        },
+        "teacherTint": {
+          "value": "#EAF3FB",
+          "type": "color"
+        },
+        "studentTint": {
+          "value": "#EAF3FB",
+          "type": "color"
+        },
+        "hover": {
+          "value": "#F0F6FC",
+          "type": "color"
+        },
+        "striped": {
+          "value": "#FAFCFE",
+          "type": "color"
+        },
+        "danger": {
+          "value": "#B44E58",
+          "type": "color"
+        },
+        "success": {
+          "value": "#24734B",
+          "type": "color"
+        },
+        "info": {
+          "value": "#4F6FA0",
+          "type": "color"
+        },
+        "sidebarSurface": {
+          "value": "#FFFFFF",
+          "type": "color",
+          "description": "Light navigation rail background"
+        },
+        "sidebarText": {
+          "value": "#536477",
+          "type": "color"
+        },
+        "sidebarMuted": {
+          "value": "#8191A2",
+          "type": "color"
+        },
+        "sidebarHover": {
+          "value": "#F2F7FC",
+          "type": "color"
+        },
+        "sidebarSelected": {
+          "value": "#EAF3FD",
+          "type": "color"
+        },
+        "sidebarSelectedText": {
+          "value": "#2E5783",
+          "type": "color"
+        }
       }
     },
     "typography": {
-      "fontFamily": { "base": { "value": "Inter", "type": "fontFamilies" }, "display": { "value": "Plus Jakarta Sans", "type": "fontFamilies" } },
+      "fontFamily": {
+        "base": {
+          "value": "Inter",
+          "type": "fontFamilies"
+        },
+        "display": {
+          "value": "Plus Jakarta Sans",
+          "type": "fontFamilies"
+        }
+      },
       "fontSize": {
-        "caption": { "value": "12px", "type": "fontSizes" },
-        "body": { "value": "14px", "type": "fontSizes" },
-        "bodyLarge": { "value": "16px", "type": "fontSizes" },
-        "headingSmall": { "value": "20px", "type": "fontSizes" },
-        "heading": { "value": "28px", "type": "fontSizes" },
-        "display": { "value": "36px", "type": "fontSizes" }
+        "caption": {
+          "value": "12px",
+          "type": "fontSizes"
+        },
+        "body": {
+          "value": "14px",
+          "type": "fontSizes"
+        },
+        "bodyLarge": {
+          "value": "16px",
+          "type": "fontSizes"
+        },
+        "headingSmall": {
+          "value": "20px",
+          "type": "fontSizes"
+        },
+        "heading": {
+          "value": "28px",
+          "type": "fontSizes"
+        },
+        "display": {
+          "value": "36px",
+          "type": "fontSizes"
+        }
       },
       "fontWeight": {
-        "regular": { "value": "400", "type": "fontWeights" },
-        "medium": { "value": "500", "type": "fontWeights" },
-        "semibold": { "value": "600", "type": "fontWeights" },
-        "bold": { "value": "700", "type": "fontWeights" }
+        "regular": {
+          "value": "400",
+          "type": "fontWeights"
+        },
+        "medium": {
+          "value": "500",
+          "type": "fontWeights"
+        },
+        "semibold": {
+          "value": "600",
+          "type": "fontWeights"
+        },
+        "bold": {
+          "value": "700",
+          "type": "fontWeights"
+        }
       },
       "lineHeight": {
-        "tight": { "value": "1.2", "type": "lineHeights" },
-        "normal": { "value": "1.5", "type": "lineHeights" },
-        "relaxed": { "value": "1.65", "type": "lineHeights" }
+        "tight": {
+          "value": "1.2",
+          "type": "lineHeights"
+        },
+        "normal": {
+          "value": "1.5",
+          "type": "lineHeights"
+        },
+        "relaxed": {
+          "value": "1.65",
+          "type": "lineHeights"
+        }
       }
     },
     "spacing": {
-      "0": { "value": "0px", "type": "spacing" },
-      "1": { "value": "4px", "type": "spacing" },
-      "2": { "value": "8px", "type": "spacing" },
-      "3": { "value": "12px", "type": "spacing" },
-      "4": { "value": "16px", "type": "spacing" },
-      "5": { "value": "20px", "type": "spacing" },
-      "6": { "value": "24px", "type": "spacing" },
-      "8": { "value": "32px", "type": "spacing" },
-      "12": { "value": "48px", "type": "spacing" }
+      "0": {
+        "value": "0px",
+        "type": "spacing"
+      },
+      "1": {
+        "value": "4px",
+        "type": "spacing"
+      },
+      "2": {
+        "value": "8px",
+        "type": "spacing"
+      },
+      "3": {
+        "value": "12px",
+        "type": "spacing"
+      },
+      "4": {
+        "value": "16px",
+        "type": "spacing"
+      },
+      "5": {
+        "value": "20px",
+        "type": "spacing"
+      },
+      "6": {
+        "value": "24px",
+        "type": "spacing"
+      },
+      "8": {
+        "value": "32px",
+        "type": "spacing"
+      },
+      "12": {
+        "value": "48px",
+        "type": "spacing"
+      }
     },
     "borderRadius": {
-      "sm": { "value": "4px", "type": "borderRadius" },
-      "md": { "value": "8px", "type": "borderRadius" },
-      "lg": { "value": "12px", "type": "borderRadius" },
-      "full": { "value": "9999px", "type": "borderRadius" }
+      "sm": {
+        "value": "6px",
+        "type": "borderRadius"
+      },
+      "md": {
+        "value": "12px",
+        "type": "borderRadius"
+      },
+      "lg": {
+        "value": "16px",
+        "type": "borderRadius"
+      },
+      "full": {
+        "value": "9999px",
+        "type": "borderRadius"
+      }
     },
     "boxShadow": {
-      "card": { "value": "0 1px 3px rgba(45,45,45,0.1)", "type": "boxShadow" },
-      "elevated": { "value": "0 8px 24px rgba(45,45,45,0.12)", "type": "boxShadow" }
+      "card": {
+        "value": "0 5px 18px rgba(31,57,82,0.045)",
+        "type": "boxShadow"
+      },
+      "elevated": {
+        "value": "0 20px 50px rgba(22,45,68,0.16)",
+        "type": "boxShadow"
+      }
     },
     "layout": {
-      "sidebarWidth": { "value": "280px", "type": "sizing" },
-      "contentMaxWidth": { "value": "1400px", "type": "sizing" },
-      "touchTarget": { "value": "44px", "type": "sizing" },
-      "gridGutter": { "value": "24px", "type": "spacing" }
+      "sidebarWidth": {
+        "value": "264px",
+        "type": "sizing"
+      },
+      "contentMaxWidth": {
+        "value": "1400px",
+        "type": "sizing"
+      },
+      "touchTarget": {
+        "value": "44px",
+        "type": "sizing"
+      },
+      "gridGutter": {
+        "value": "24px",
+        "type": "spacing"
+      }
     }
   },
   "teacher": {
     "color": {
-      "action": { "value": "{color.brand.teacher}", "type": "color" },
-      "actionHover": { "value": "{color.brand.teacherHover}", "type": "color" },
-      "selectedBorder": { "value": "{color.brand.teacher}", "type": "color" },
-      "privacyBanner": { "value": "{color.brand.teacherTint}", "type": "color" }
+      "action": {
+        "value": "{color.brand.teacher}",
+        "type": "color"
+      },
+      "actionHover": {
+        "value": "{color.brand.teacherHover}",
+        "type": "color"
+      },
+      "selectedBorder": {
+        "value": "{color.brand.teacher}",
+        "type": "color"
+      },
+      "privacyBanner": {
+        "value": "{color.brand.teacherTint}",
+        "type": "color"
+      }
     }
   },
   "student": {
     "color": {
-      "accent": { "value": "{color.brand.student}", "type": "color" },
-      "action": { "value": "{color.brand.studentActionAccessible}", "type": "color" },
-      "actionHover": { "value": "{color.brand.studentHover}", "type": "color" },
-      "selectedBorder": { "value": "{color.brand.student}", "type": "color" },
-      "privacyBanner": { "value": "{color.brand.studentTint}", "type": "color" }
+      "accent": {
+        "value": "{color.brand.student}",
+        "type": "color"
+      },
+      "action": {
+        "value": "{color.brand.studentActionAccessible}",
+        "type": "color"
+      },
+      "actionHover": {
+        "value": "{color.brand.studentHover}",
+        "type": "color"
+      },
+      "selectedBorder": {
+        "value": "{color.brand.student}",
+        "type": "color"
+      },
+      "privacyBanner": {
+        "value": "{color.brand.studentTint}",
+        "type": "color"
+      }
     }
   }
 }
