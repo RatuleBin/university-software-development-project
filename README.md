@@ -51,8 +51,11 @@ Requires WordPress 6.3+ and PHP 7.4+.
 * Custom SQL goes through `$wpdb->prepare()`; aggregate queries use the prepared table names from
   `cse_table()`.
 * Meta box saves check the nonce, `DOING_AUTOSAVE` and `current_user_can( 'edit_post', $id )`.
-* Front-end coordinator UI is capability-gated; visitors see read-only registers with a sign-in
-  prompt.
+* The dashboard, student directory/profile, attendance, marks and fee-ledger routes require a
+  coordinator capability. Anonymous visitors are redirected to sign in; authenticated users without
+  that capability receive HTTP 403. These screens are marked non-cacheable before access checks.
+* Student custom posts are excluded from WordPress search and the REST API; their single-profile
+  template also enforces the coordinator check as defense in depth.
 
 ## File map
 

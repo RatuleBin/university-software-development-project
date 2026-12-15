@@ -59,9 +59,10 @@ function cse_register_post_types() {
 				'search_items'  => 'Search Students',
 				'not_found'     => 'No students found',
 			),
-			'public'        => true,
-			'has_archive'   => false,
-			'rewrite'       => array(
+			'public'             => true,
+			'exclude_from_search' => true,
+			'has_archive'        => false,
+			'rewrite'            => array(
 				'slug'       => 'students',
 				'with_front' => false,
 			),
@@ -123,6 +124,47 @@ function cse_register_post_types() {
 	);
 }
 add_action( 'init', 'cse_register_post_types' );
+
+/**
+ * Keep student records, grades, attendance, fees and aggregate dashboards private.
+ * Public read-only rendering still disclosed personal and financial records.
+ *
+ * @return void
+ */
+function cse_guard_sensitive_pages() {
+	if ( is_admin() || cse_can_manage() ) {
+		return;
+	}
+
+	$private_slugs = array( 'students', 'attendance', 'marks', 'fees' );
+	$requires_manager = is_front_page() || is_singular( 'cse_student' ) || is_page( $private_slugs );
+	if ( is_page() ) {
+		$template = get_page_template_slug( get_queried_object_id() );
+		$private_templates = array(
+			'page-templates/students.php',
+			'page-templates/attendance.php',
+			'page-templates/marks.php',
+			'page-templates/fees.php',
+		);
+		$requires_manager = $requires_manager || in_array( $template, $private_templates, true );
+	}
+
+	if ( ! $requires_manager ) {
+		return;
+	}
+
+	nocache_headers();
+	if ( ! is_user_logged_in() ) {
+		auth_redirect();
+	}
+
+	wp_die(
+		esc_html__( 'You do not have permission to view department records.', 'cse-dept' ),
+		esc_html__( 'Forbidden', 'cse-dept' ),
+		array( 'response' => 403 )
+	);
+}
+add_action( 'template_redirect', 'cse_guard_sensitive_pages', 1 );
 
 /* -------------------------------------------------------------------------
  * Meta boxes

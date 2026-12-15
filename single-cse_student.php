@@ -9,6 +9,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Student profiles contain personally identifiable, academic and financial data.
+// Never render a profile to a public visitor or a logged-in non-coordinator.
+if ( ! cse_can_manage() ) {
+	if ( ! is_user_logged_in() ) {
+		auth_redirect();
+	}
+	wp_die(
+		esc_html__( 'You do not have permission to view student records.', 'cse-dept' ),
+		esc_html__( 'Forbidden', 'cse-dept' ),
+		array( 'response' => 403 )
+	);
+}
+
 get_header();
 
 $cse_students_url = cse_page_url_by_template( 'page-templates/students.php' );
