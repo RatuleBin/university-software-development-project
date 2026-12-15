@@ -1,0 +1,350 @@
+<?php
+/**
+ * Demo dataset importer (runs from the CSE Office dashboard).
+ *
+ * @package CSE_Dept_SMS
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Whether demo students already exist.
+ *
+ * @return bool
+ */
+function cse_demo_is_imported() {
+	return count( cse_get_students() ) > 0;
+}
+
+/**
+ * Recent working days, oldest first.
+ *
+ * @param int $count Number of days.
+ * @return string[]
+ */
+function cse_demo_weekdays( $count = 12 ) {
+	$days   = array();
+	$cursor = time();
+
+	while ( count( $days ) < $count ) {
+		if ( (int) gmdate( 'N', $cursor ) <= 5 ) {
+			$days[] = gmdate( 'Y-m-d', $cursor );
+		}
+		$cursor -= DAY_IN_SECONDS;
+	}
+
+	sort( $days );
+	return $days;
+}
+
+/**
+ * Create a complete demo department.
+ *
+ * @return array<string,int|bool>
+ */
+function cse_import_demo_data() {
+	$result = array(
+		'subjects'   => 0,
+		'students'   => 0,
+		'attendance' => 0,
+		'marks'      => 0,
+		'slots'      => 0,
+		'notices'    => 0,
+		'skipped'    => false,
+	);
+
+	if ( cse_demo_is_imported() ) {
+		$result['skipped'] = true;
+		return $result;
+	}
+
+	mt_srand( 20260214 );
+
+	/* ---------------------------------------------------------- subjects */
+	$subject_blueprint = array(
+		array( 'CS101', 'Programming for Problem Solving', 1, 4, 'Dr. A. Kulkarni' ),
+		array( 'CS102', 'Engineering Mathematics I', 1, 4, 'Prof. S. Nair' ),
+		array( 'CS103', 'Fundamentals of Computing', 1, 3, 'Dr. R. Iyer' ),
+		array( 'CS201', 'Object Oriented Programming', 2, 4, 'Prof. S. Nair' ),
+		array( 'CS202', 'Digital Logic Design', 2, 4, 'Dr. P. Sharma' ),
+		array( 'CS203', 'Discrete Mathematics', 2, 3, 'Dr. R. Iyer' ),
+		array( 'CS301', 'Data Structures & Algorithms', 3, 4, 'Dr. A. Kulkarni' ),
+		array( 'CS302', 'Database Management Systems', 3, 4, 'Dr. R. Iyer' ),
+		array( 'CS303', 'Operating Systems', 3, 4, 'Prof. K. Reddy' ),
+		array( 'CS304', 'Computer Networks', 3, 3, 'Prof. S. Nair' ),
+		array( 'CS305', 'DBMS Laboratory', 3, 2, 'Dr. R. Iyer' ),
+		array( 'CS401', 'Machine Learning', 4, 4, 'Dr. P. Sharma' ),
+		array( 'CS402', 'Compiler Design', 4, 4, 'Prof. K. Reddy' ),
+		array( 'CS403', 'Major Project Work', 4, 6, 'Prof. S. Nair' ),
+	);
+
+	$subjects_by_year = array();
+	foreach ( $subject_blueprint as $subject ) {
+		$subject_id = cse_insert_subject(
+			array(
+				'name'     => $subject[1],
+				'code'     => $subject[0],
+				'year'     => $subject[2],
+				'semester' => $subject[2] * 2 - 1,
+				'credits'  => $subject[3],
+				'faculty'  => $subject[4],
+			)
+		);
+		if ( $subject_id ) {
+			$subjects_by_year[ $subject[2] ][] = $subject_id;
+			$result['subjects']++;
+		}
+	}
+
+	/* ---------------------------------------------------------- students */
+	$names = array(
+		'Aarav Sharma',
+		'Diya Patel',
+		'Rohan Verma',
+		'Ananya Iyer',
+		'Kabir Nair',
+		'Meera Krishnan',
+		'Arjun Reddy',
+		'Sneha Kulkarni',
+		'Vivaan Joshi',
+		'Ishita Deshmukh',
+		'Aditya Menon',
+		'Tanvi Bhatt',
+		'Rahul Choudhary',
+		'Priya Rajan',
+		'Karthik Subramanian',
+		'Nisha Gupta',
+		'Siddharth Malhotra',
+		'Ayesha Khan',
+		'Devansh Tiwari',
+		'Riya Chatterjee',
+		'Yash Thakur',
+		'Kavya Pillai',
+		'Nikhil Saxena',
+		'Pooja Hegde',
+		'Aryan Kapoor',
+		'Shreya Ghosh',
+	);
+
+	$female_names = array(
+		'Diya Patel',
+		'Ananya Iyer',
+		'Meera Krishnan',
+		'Sneha Kulkarni',
+		'Ishita Deshmukh',
+		'Tanvi Bhatt',
+		'Priya Rajan',
+		'Nisha Gupta',
+		'Ayesha Khan',
+		'Riya Chatterjee',
+		'Kavya Pillai',
+		'Pooja Hegde',
+		'Shreya Ghosh',
+	);
+
+	$cohorts = array(
+		array( 1, 'A', 2025, '25CS', 1, 6 ),
+		array(2, 'A', 2024, '24CS', 1, 6),
+		array(3, 'A', 2023, '23CS', 1, 6),
+		array(3, 'B', 2023, '23CS', 101, 4),
+		array(4, 'A', 2022, '22CS', 1, 4),
+	);
+
+	$cities = array( 'Pune', 'Mumbai', 'Nashik', 'Nagpur', 'Thane', 'Aurangabad' );
+	$areas  = array( 'Shivaji Nagar', 'Kothrud', 'Viman Nagar', 'Baner', 'Hadapsar' );
+
+	$student_ids = array();
+	$name_index  = 0;
+	$weak_indexes = array( 4, 11, 19 );
+
+	foreach ( $cohorts as $cohort ) {
+		list( $year, $section, $admission, $prefix, $start, $count ) = $cohort;
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$name = isset( $names[ $name_index ] ) ? $names[ $name_index ] : 'Student ' . ( $name_index + 1 );
+			$weak = in_array( $name_index, $weak_indexes, true );
+			$name_index++;
+
+			$parts  = explode( ' ', $name );
+			$first  = $parts[0];
+			$last   = isset( $parts[1] ) ? $parts[1] : $parts[0];
+			$roll   = $prefix . str_pad( (string) ( $start + $i ), 3, '0', STR_PAD_LEFT );
+			$suffix = substr( $roll, -3 );
+
+			$ability = $weak ? 0.5 + ( mt_rand( 0, 100 ) / 100 ) * 0.12 : 0.64 + ( mt_rand( 0, 100 ) / 100 ) * 0.34;
+			$ability = max( 0.4, min( 0.98, $ability ) );
+
+			$is_female = in_array( $name, $female_names, true );
+			$paid_roll = mt_rand( 0, 100 );
+
+			if ( $paid_roll < 20 ) {
+				$tuition_paid = 0;
+			} elseif ( $paid_roll < 55 ) {
+				$tuition_paid = (int) round( 62500 * ( 0.3 + ( mt_rand( 0, 100 ) / 100 ) * 0.45 ) / 100 ) * 100;
+			} else {
+				$tuition_paid = 62500;
+			}
+
+			$student_id = cse_insert_student(
+				array(
+					'name'           => $name,
+					'roll_no'        => $roll,
+					'email'          => strtolower( $first . '.' . $last . $suffix . '@cse.niet.edu.in' ),
+					'phone'          => '9' . mt_rand( 100000000, 999999999 ),
+					'gender'         => $is_female ? 'Female' : 'Male',
+					'dob'            => ( $admission - 18 - mt_rand( 0, 1 ) ) . '-' . str_pad( (string) mt_rand( 1, 9 ), 2, '0', STR_PAD_LEFT ) . '-' . str_pad( (string) mt_rand( 1, 28 ), 2, '0', STR_PAD_LEFT ),
+					'year'           => $year,
+					'semester'       => $year * 2 - 1,
+					'section'        => $section,
+					'admission_year' => $admission,
+					'guardian_name'  => 'Mr. ' . $last . ' ' . $first,
+					'guardian_phone' => '9' . mt_rand( 100000000, 999999999 ),
+					'address'        => mt_rand( 10, 200 ) . ', ' . $areas[ mt_rand( 0, count( $areas ) - 1 ) ] . ', ' . $cities[ mt_rand( 0, count( $cities ) - 1 ) ],
+					'status'         => 'active',
+					'fees'           => array(
+						array(
+							'term'     => '2025-26 Odd Semester Tuition',
+							'amount'   => 62500,
+							'paid'     => $tuition_paid,
+							'due_date' => gmdate( 'Y-m-d', time() + 21 * DAY_IN_SECONDS ),
+						),
+						array(
+							'term'     => '2025-26 Examination Fee',
+							'amount'   => 4500,
+							'paid'     => 0 === mt_rand( 0, 3 ) ? 0 : 4500,
+							'due_date' => gmdate( 'Y-m-d', time() + 21 * DAY_IN_SECONDS ),
+						),
+					),
+				)
+			);
+
+			if ( $student_id ) {
+				$result['students']++;
+				$student_ids[] = array(
+					'id'       => $student_id,
+					'year'     => $year,
+					'section'  => $section,
+					'ability'  => $ability,
+					'weak'     => $weak,
+				);
+			}
+		}
+	}
+
+	/* -------------------------------------------------------- attendance */
+	$days = cse_demo_weekdays( 12 );
+	foreach ( $student_ids as $student ) {
+		$base = $student['weak'] ? 0.56 : 0.84;
+		foreach ( $days as $date ) {
+			$roll   = mt_rand( 0, 1000 ) / 1000;
+			$status = 'present';
+			if ( $roll > $base + 0.12 ) {
+				$status = 'absent';
+			} elseif ( $roll > $base + 0.06 ) {
+				$status = 'late';
+			}
+			cse_save_attendance_row( $student['id'], $date, $status );
+			$result['attendance']++;
+		}
+	}
+
+	/* ------------------------------------------------------------- marks */
+	foreach ( $student_ids as $student ) {
+		$year = $student['year'];
+		if ( empty( $subjects_by_year[ $year ] ) ) {
+			continue;
+		}
+		foreach ( $subjects_by_year[ $year ] as $subject_id ) {
+			$jitter   = ( mt_rand( 0, 100 ) / 100 - 0.5 ) * 0.16;
+			$ability  = max( 0.3, min( 1.0, $student['ability'] + $jitter ) );
+			$internal = (int) round( 40 * $ability );
+			$external = (int) round( 60 * $ability );
+			cse_save_mark_row( $student['id'], $subject_id, $internal, $external );
+			$result['marks']++;
+		}
+	}
+
+	/* --------------------------------------------------------- timetable */
+	$periods = array( 1, 2, 3, 5, 6 );
+	$classes = array();
+	foreach ( $cohorts as $cohort ) {
+		$classes[ $cohort[0] . '-' . $cohort[1] ] = array( $cohort[0], $cohort[1] );
+	}
+
+	foreach ( $classes as $class ) {
+		list( $year, $section ) = $class;
+		$pool                   = isset( $subjects_by_year[ $year ] ) ? $subjects_by_year[ $year ] : array();
+		if ( empty( $pool ) ) {
+			continue;
+		}
+		$counter = 0;
+		foreach ( cse_days() as $day_index => $day ) {
+			foreach ( $periods as $period_index => $period ) {
+				$subject_id = $pool[ $counter % count( $pool ) ];
+				$counter++;
+				$room = ( 6 === $period ) ? 'Lab-' . ( ( $day_index % 3 ) + 1 ) : 'CS-' . ( 101 + ( $period_index % 4 ) );
+				cse_save_timetable_slot( $year, $section, $day, $period, $subject_id, $room );
+				$result['slots']++;
+			}
+		}
+	}
+
+	/* ----------------------------------------------------------- notices */
+	$notices = array(
+		array(
+			'title'    => 'Mid-semester examination timetable released',
+			'body'     => 'The mid-semester examination for all CSE sections begins from the 2nd of next month. The detailed seating plan will be displayed on the department notice board and shared with class representatives.',
+			'audience' => 'All students',
+			'pinned'   => true,
+		),
+		array(
+			'title'    => 'Attendance shortage — parent intimation',
+			'body'     => 'Students below 75% attendance have been flagged. Class coordinators should send the defaulters list to the department office before Friday so that parent intimation letters can be dispatched.',
+			'audience' => '3rd Year — Section A',
+			'pinned'   => true,
+		),
+		array(
+			'title'    => 'DBMS laboratory internal assessment',
+			'body'     => 'The practical internal assessment for DBMS Laboratory (CS305) will be conducted batch-wise during the regular lab slot. Journals must be signed before the assessment.',
+			'audience' => '3rd Year — Section A',
+			'pinned'   => false,
+		),
+		array(
+			'title'    => 'Industry visit — cloud engineering centre',
+			'body'     => 'A one-day industry visit to a cloud engineering centre is planned for 4th year students. Interested students should register with their class representative. Limited seats available.',
+			'audience' => '4th Year — Section A',
+			'pinned'   => false,
+		),
+		array(
+			'title'    => 'Fee payment window closes soon',
+			'body'     => 'The odd semester fee payment window closes in three weeks. Students with pending dues should clear the amount at the accounts section to avoid late fees.',
+			'audience' => 'All students',
+			'pinned'   => false,
+		),
+	);
+
+	foreach ( $notices as $notice ) {
+		if ( cse_insert_notice( $notice ) ) {
+			$result['notices']++;
+		}
+	}
+
+	return $result;
+}
+
+/**
+ * Import handler.
+ *
+ * @return void
+ */
+function cse_handle_import_demo() {
+	cse_require_manager();
+	check_admin_referer( 'cse_import_demo', 'cse_nonce' );
+
+	cse_import_demo_data();
+
+	cse_finish( array( 'cse_notice' => 'demo_imported' ) );
+}
+add_action( 'admin_post_cse_import_demo', 'cse_handle_import_demo' );
