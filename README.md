@@ -92,5 +92,4 @@ cse-student-management/
 * **Colours** — base component tokens are in `assets/css/app.css`; CityU brand overrides are in `assets/css/branding.css`.
 * **Grading scale** — `cse_grade()` in `inc/template-tags.php`.
 * **Period timings** — `cse_period_time()` in `inc/template-tags.php`.
-* **Default fee demand** — the 62,500 tuition row raised on student save lives in
-  `cse_save_student_meta()` (`inc/setup.php`).
+* **Default fee demand** — the 62,500 BDT row created for a manually added student is explicitly marked as sample data and must be verified against the official Accounts schedule. Its label is set in `cse_save_student_meta()` (`inc/setup.php`).

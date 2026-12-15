@@ -434,7 +434,7 @@ function cse_save_student_meta( $post_id ) {
 	}
 	if ( isset( $_POST['_cse_dob'] ) ) {
 		$dob = sanitize_text_field( wp_unslash( $_POST['_cse_dob'] ) );
-		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $dob ) ) {
+		if ( cse_is_valid_date( $dob ) ) {
 			update_post_meta( $post_id, '_cse_dob', $dob );
 		}
 	}
@@ -450,7 +450,7 @@ function cse_save_student_meta( $post_id ) {
 	if ( ! get_post_meta( $post_id, '_cse_fee_seeded', true ) ) {
 		cse_add_fee_record(
 			$post_id,
-			'2025-26 Odd Semester Tuition',
+			'[Sample] Current semester tuition — verify with Accounts',
 			62500,
 			0,
 			gmdate( 'Y-m-d', time() + 21 * DAY_IN_SECONDS )
