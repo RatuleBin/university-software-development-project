@@ -30,9 +30,9 @@ The demo content is inserted once at theme activation and is stored as normal Wo
 
 The Dashboard front-page setting is only changed automatically when WordPress does not already have a configured static front page. On an existing university website, the new portal pages remain available at their own slugs, including `/dashboard/`.
 
-## Branding and files
+## Branding, typography and files
 
-The official City University logo is bundled locally at `assets/images/city-university-logo.png`. The user-facing theme uses the red, charcoal and silver identity, including a print-friendly report letterhead and responsive mobile navigation. The theme links to [cityuniversity.ac.bd](https://cityuniversity.ac.bd).
+The City University logo is bundled locally at `assets/images/city-university-logo.png`. The visual system pairs Sora display headings with Manrope interface/body text and IBM Plex Mono for numeric data, using a fluid heading scale, tabular figures, clearer table/form sizing, and visible keyboard focus states. Typography refinements live in `assets/css/typography.css`; `assets/css/portal.css` contains the portal components and layout. Google Fonts are loaded with `display=swap` and local system fallbacks remain available. The user-facing theme uses the red, charcoal and silver identity, including a print-friendly report letterhead and responsive mobile navigation. The theme links to [cityuniversity.ac.bd](https://cityuniversity.ac.bd).
 
 ## Compatibility
 
