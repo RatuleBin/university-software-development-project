@@ -130,9 +130,9 @@ while ( have_posts() ) :
 		</div>
 		<div class="cse-stat">
 			<p class="cse-stat__label">Fee balance</p>
-			<p class="cse-stat__value"><?php echo esc_html( cse_inr( $cse_fee_due ) ); ?></p>
+			<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $cse_fee_due ) ); ?></p>
 			<?php cse_progress( $cse_fee_total > 0 ? (int) round( $cse_fee_paid / $cse_fee_total * 100 ) : 0, 0 === $cse_fee_due ? 'emerald' : 'amber' ); ?>
-			<p class="cse-stat__hint"><?php echo esc_html( cse_inr( $cse_fee_paid ) . ' paid of ' . cse_inr( $cse_fee_total ) ); ?></p>
+			<p class="cse-stat__hint"><?php echo esc_html( cse_bdt( $cse_fee_paid ) . ' paid of ' . cse_bdt( $cse_fee_total ) ); ?></p>
 		</div>
 	</div>
 
@@ -217,9 +217,9 @@ while ( have_posts() ) :
 									<?php $cse_fee_label = cse_fee_status_label( cse_fee_status( (int) $cse_fee->amount, (int) $cse_fee->paid ) ); ?>
 									<tr>
 										<td class="cse-cell-strong"><?php echo esc_html( $cse_fee->term ); ?></td>
-										<td><?php echo esc_html( cse_inr( (int) $cse_fee->amount ) ); ?></td>
-										<td><?php echo esc_html( cse_inr( (int) $cse_fee->paid ) ); ?></td>
-										<td><?php echo esc_html( cse_inr( (int) $cse_fee->amount - (int) $cse_fee->paid ) ); ?></td>
+										<td><?php echo esc_html( cse_bdt( (int) $cse_fee->amount ) ); ?></td>
+										<td><?php echo esc_html( cse_bdt( (int) $cse_fee->paid ) ); ?></td>
+										<td><?php echo esc_html( cse_bdt( (int) $cse_fee->amount - (int) $cse_fee->paid ) ); ?></td>
 										<td><?php echo esc_html( $cse_fee->due_date ? mysql2date( 'j M Y', $cse_fee->due_date ) : '—' ); ?></td>
 										<td><?php cse_badge( $cse_fee_label['label'], $cse_fee_label['tone'] ); ?></td>
 									</tr>

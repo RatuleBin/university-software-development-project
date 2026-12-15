@@ -19,13 +19,13 @@ function cse_can_manage() {
 }
 
 /**
- * Format an amount in Indian rupees.
+ * Format an amount in Bangladeshi taka.
  *
- * @param int|float $amount Amount.
+ * @param int|float $amount Amount in BDT.
  * @return string
  */
-function cse_inr( $amount ) {
-	return "\u{20B9}" . number_format_i18n( (float) $amount );
+function cse_bdt( $amount ) {
+	return "৳ " . number_format_i18n( (float) $amount );
 }
 
 /**

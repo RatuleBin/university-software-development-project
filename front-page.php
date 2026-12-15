@@ -30,9 +30,9 @@ $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 
 <div class="cse-page-head">
 	<div>
-		<p class="cse-eyebrow">Coordinator workspace</p>
+		<p class="cse-eyebrow">City University Bangladesh · CSE</p>
 		<h1>Department Overview</h1>
-		<p>Odd Semester 2025-26 &middot; B.E. Computer Science &amp; Engineering &middot; <?php echo esc_html( date_i18n( 'j M Y' ) ); ?></p>
+		<p>Computer Science &amp; Engineering &middot; <?php echo esc_html( date_i18n( 'j M Y' ) ); ?></p>
 	</div>
 	<div class="cse-page-head__actions">
 		<?php if ( $cse_attendance_url ) : ?>
@@ -58,7 +58,7 @@ $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 		<span>
 			No students on the rolls yet.
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=cse-office' ) ); ?>">Import the demo dataset</a>
-			from the CSE Office screen, or add students one at a time.
+			from the CityU Portal screen, or add students one at a time.
 		</span>
 	</div>
 <?php endif; ?>
@@ -96,11 +96,11 @@ $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 	<div class="cse-stat">
 		<div class="cse-stat__top">
 			<p class="cse-stat__label">Fees collected</p>
-			<span class="cse-stat__icon cse-badge--amber">&#8377;</span>
+			<span class="cse-stat__icon cse-badge--amber">৳</span>
 		</div>
-		<p class="cse-stat__value"><?php echo esc_html( cse_inr( $cse_data['fees']['collected'] ) ); ?></p>
+		<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $cse_data['fees']['collected'] ) ); ?></p>
 		<?php cse_progress( $cse_collection_pct, $cse_collection_pct >= 80 ? 'emerald' : 'amber' ); ?>
-		<p class="cse-stat__hint"><?php echo esc_html( cse_inr( $cse_pending ) . ' pending · ' . $cse_data['fees']['pending_records'] . ' open invoices' ); ?></p>
+		<p class="cse-stat__hint"><?php echo esc_html( cse_bdt( $cse_pending ) . ' pending · ' . $cse_data['fees']['pending_records'] . ' open invoices' ); ?></p>
 	</div>
 </div>
 
@@ -249,7 +249,7 @@ $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 									<p class="cse-list__meta"><?php echo esc_html( $cse_fee['roll_no'] . ' · ' . $cse_fee['term'] ); ?></p>
 									<p class="cse-list__meta"><?php echo esc_html( 'Due ' . ( $cse_fee['due_date'] ? mysql2date( 'j M Y', $cse_fee['due_date'] ) : '—' ) ); ?></p>
 								</div>
-								<?php cse_badge( cse_inr( $cse_fee['amount'] - $cse_fee['paid'] ), $cse_fee_status['tone'] ); ?>
+								<?php cse_badge( cse_bdt( $cse_fee['amount'] - $cse_fee['paid'] ), $cse_fee_status['tone'] ); ?>
 							</div>
 						</li>
 					<?php endforeach; ?>

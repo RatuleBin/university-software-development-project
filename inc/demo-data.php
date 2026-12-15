@@ -1,6 +1,6 @@
 <?php
 /**
- * Demo dataset importer (runs from the CSE Office dashboard).
+ * Demo dataset importer (runs from the CityU Portal dashboard).
  *
  * @package CSE_Dept_SMS
  */

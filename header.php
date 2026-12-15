@@ -13,17 +13,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="theme-color" content="#ed1c24" />
+	<link rel="icon" type="image/png" href="<?php echo esc_url( CSE_THEME_URI . '/assets/images/city-university-bangladesh.png' ); ?>" />
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class( 'cse-body' ); ?>>
 <?php wp_body_open(); ?>
 <header class="cse-topbar">
 	<div class="cse-container cse-topbar__inner">
-		<a class="cse-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
-			<span class="cse-brand__mark">CSE</span>
+		<a class="cse-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="City University Bangladesh CSE portal home">
+			<span class="cse-brand__mark cse-brand__mark--logo"><img src="<?php echo esc_url( CSE_THEME_URI . '/assets/images/city-university-bangladesh.png' ); ?>" alt="City University Bangladesh" width="259" height="194" /></span>
 			<span class="cse-brand__text">
-				<strong><?php echo esc_html( get_bloginfo( 'name' ) ? get_bloginfo( 'name' ) : 'Department Office' ); ?></strong>
-				<small>Student Management</small>
+				<strong>City University Bangladesh</strong>
+				<small>CSE · Student Portal</small>
 			</span>
 		</a>
 

@@ -1,31 +1,32 @@
-# CSE Department SMS — WordPress theme
+# City University Bangladesh — CSE Portal
 
-A self-contained WordPress theme that turns the CSE Department Student Management System into a
-native theme: no plugins, no build step, no external services.
+A self-contained WordPress theme for the City University Bangladesh Computer Science & Engineering
+student and academic management portal. It uses the official university logo and Bangladesh taka
+for fee records, with no plugins, build step or external application services.
 
 It keeps the same data model, features and visual language as the original Next.js app:
 
 | Module | Front-end | wp-admin |
 | --- | --- | --- |
-| Dashboard | `front-page.php` | CSE Office → Dashboard |
+| Dashboard | `front-page.php` | CityU Portal → Dashboard |
 | Students | Student directory page template + `single-cse_student.php` profile | Students menu (add/edit, meta boxes) |
-| Attendance | Register with Present/Late/Absent segmented controls | CSE Office → Attendance |
-| Marks & results | Subject overview + entry sheet | CSE Office → Marks |
-| Timetable | Weekly grid per class | CSE Office → Timetable page template |
+| Attendance | Register with Present/Late/Absent segmented controls | CityU Portal → Attendance |
+| Marks & results | Subject overview + entry sheet | CityU Portal → Marks |
+| Timetable | Weekly grid per class | CityU Portal → Timetable page template |
 | Notice board | Notices + composer | Notices menu |
-| Fee ledger | Ledger + payment recording | CSE Office → Fees |
+| Fee ledger | Ledger + payment recording | CityU Portal → Fees |
 
 ## Install
 
 1. Copy (or unzip) the `cse-student-management` folder into `wp-content/themes/`.
-2. In **Appearance → Themes**, activate **CSE Department SMS**.
+2. In **Appearance → Themes**, activate **City University Bangladesh — CSE Portal**.
 3. Activation automatically:
    * creates the tables `{prefix}cse_attendance`, `{prefix}cse_marks`, `{prefix}cse_fees`,
      `{prefix}cse_timetable` via `dbDelta`;
    * grants the `cse_manage_department` capability to administrators and editors;
    * creates the pages **Students**, **Attendance**, **Marks & Results**, **Timetable**,
      **Notice Board**, **Fees** and assigns their page templates.
-4. Go to **CSE Office** in wp-admin and click **Import demo dataset** to load 26 students,
+4. Go to **CityU Portal** in wp-admin and click **Import demo dataset** to load 26 students,
    14 subjects, attendance for 12 working days, marks, fee demands, a timetable and 5 notices.
 
 Requires WordPress 6.3+ and PHP 7.4+.
@@ -68,7 +69,7 @@ cse-student-management/
 │   ├── data.php              Tables, upserts, aggregate queries, content helpers
 │   ├── template-tags.php     Formatting + UI helpers (badges, progress, avatars, nav)
 │   ├── handlers.php          admin-post form handlers (nonce + capability gated)
-│   ├── admin.php             CSE Office screens (dashboard, attendance, marks, fees)
+│   ├── admin.php             CityU Portal screens (dashboard, attendance, marks, fees)
 │   └── demo-data.php         Demo dataset importer
 ├── header.php / footer.php   Theme chrome (brand, department nav, account chip)
 ├── front-page.php            Department dashboard
@@ -76,7 +77,9 @@ cse-student-management/
 ├── page-templates/           students, attendance, marks, timetable, notices, fees
 ├── page.php / index.php / 404.php
 └── assets/
-    ├── css/app.css           Design system (tokens, cards, tables, badges, timetable)
+    ├── images/city-university-bangladesh.png  Official university logo
+    ├── css/app.css           Layout and component design system
+    ├── css/branding.css      CityU red palette, responsive logo and typography
     └── js/app.js             Attendance counter + bulk marking (progressive enhancement)
 ```
 
@@ -84,7 +87,9 @@ cse-student-management/
 
 * **Focus class on the dashboard** — the "Today" widget uses `get_option('cse_focus_class')`,
   default `3|A`. Change it with `update_option( 'cse_focus_class', '4|A' )`.
-* **Colours** — all tones are CSS custom properties at the top of `assets/css/app.css`.
+* **Branding** — the official City University Bangladesh logo is bundled at `assets/images/city-university-bangladesh.png`; the masthead and favicon use it. CityU red/charcoal accents and Sora/Manrope/IBM Plex Mono typography are in `assets/css/branding.css`.
+* **Fees** — values display in Bangladeshi taka (BDT, `৳`) using `cse_bdt()` in `inc/template-tags.php`.
+* **Colours** — base component tokens are in `assets/css/app.css`; CityU brand overrides are in `assets/css/branding.css`.
 * **Grading scale** — `cse_grade()` in `inc/template-tags.php`.
 * **Period timings** — `cse_period_time()` in `inc/template-tags.php`.
 * **Default fee demand** — the 62,500 tuition row raised on student save lives in

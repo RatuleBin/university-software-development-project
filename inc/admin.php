@@ -10,12 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Register the CSE Office menu.
+ * Register the CityU Portal menu.
  */
 function cse_admin_menu() {
 	add_menu_page(
-		'CSE Office',
-		'CSE Office',
+		'CityU Portal',
+		'CityU Portal',
 		'cse_manage_department',
 		'cse-office',
 		'cse_admin_dashboard_page',
@@ -62,7 +62,7 @@ function cse_admin_dashboard_page() {
 			<div>
 				<p class="cse-eyebrow">Coordinator workspace</p>
 				<h1>Department Dashboard</h1>
-				<p>Odd Semester 2025-26 &middot; B.E. Computer Science &amp; Engineering</p>
+				<p>City University Bangladesh &middot; Computer Science &amp; Engineering</p>
 			</div>
 			<div class="cse-page-head__actions">
 				<a class="cse-btn cse-btn--ghost" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=cse_student' ) ); ?>">Add Student</a>
@@ -109,9 +109,9 @@ function cse_admin_dashboard_page() {
 				<p class="cse-stat__hint"><?php echo esc_html( 'Highest aggregate ' . $data['scores']['highest'] . '/100' ); ?></p>
 			</div>
 			<div class="cse-stat">
-				<div class="cse-stat__top"><p class="cse-stat__label">Fees collected</p><span class="cse-stat__icon cse-badge--amber">&#8377;</span></div>
-				<p class="cse-stat__value"><?php echo esc_html( cse_inr( $data['fees']['collected'] ) ); ?></p>
-				<p class="cse-stat__hint"><?php echo esc_html( cse_inr( $data['fees']['total'] - $data['fees']['collected'] ) . ' pending · ' . $data['fees']['pending_records'] . ' open invoices' ); ?></p>
+				<div class="cse-stat__top"><p class="cse-stat__label">Fees collected</p><span class="cse-stat__icon cse-badge--amber">৳</span></div>
+				<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $data['fees']['collected'] ) ); ?></p>
+				<p class="cse-stat__hint"><?php echo esc_html( cse_bdt( $data['fees']['total'] - $data['fees']['collected'] ) . ' pending · ' . $data['fees']['pending_records'] . ' open invoices' ); ?></p>
 			</div>
 		</div>
 
@@ -198,7 +198,7 @@ function cse_admin_dashboard_page() {
 										<p class="cse-list__title"><?php echo esc_html( $fee['student_name'] ); ?></p>
 										<p class="cse-list__meta"><?php echo esc_html( $fee['roll_no'] . ' · ' . $fee['term'] ); ?></p>
 									</div>
-									<?php cse_badge( cse_inr( $fee['amount'] - $fee['paid'] ), cse_fee_status_label( cse_fee_status( $fee['amount'], $fee['paid'] ) )['tone'] ); ?>
+									<?php cse_badge( cse_bdt( $fee['amount'] - $fee['paid'] ), cse_fee_status_label( cse_fee_status( $fee['amount'], $fee['paid'] ) )['tone'] ); ?>
 								</div>
 							</li>
 						<?php endforeach; ?>
@@ -253,7 +253,7 @@ function cse_admin_attendance_page() {
 	<div class="wrap">
 		<div class="cse-page-head">
 			<div>
-				<p class="cse-eyebrow">CSE Office</p>
+				<p class="cse-eyebrow">CityU Portal</p>
 				<h1>Attendance Register</h1>
 				<p>Mark daily attendance for a class and monitor the 75% requirement.</p>
 			</div>
@@ -369,7 +369,7 @@ function cse_admin_marks_page() {
 	<div class="wrap">
 		<div class="cse-page-head">
 			<div>
-				<p class="cse-eyebrow">CSE Office</p>
+				<p class="cse-eyebrow">CityU Portal</p>
 				<h1>Marks Entry</h1>
 				<p>Internal assessment is out of 40, external examination out of 60. Blank rows are skipped.</p>
 			</div>
@@ -487,7 +487,7 @@ function cse_admin_fees_page() {
 	<div class="wrap">
 		<div class="cse-page-head">
 			<div>
-				<p class="cse-eyebrow">CSE Office</p>
+				<p class="cse-eyebrow">CityU Portal</p>
 				<h1>Fee Ledger</h1>
 				<p>Term-wise fee demand, collections and outstanding balances.</p>
 			</div>
@@ -498,17 +498,17 @@ function cse_admin_fees_page() {
 		<div class="cse-grid cse-grid--4" style="margin-bottom:8px;">
 			<div class="cse-stat">
 				<div class="cse-stat__top"><p class="cse-stat__label">Total demand</p></div>
-				<p class="cse-stat__value"><?php echo esc_html( cse_inr( $ledger['total'] ) ); ?></p>
+				<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $ledger['total'] ) ); ?></p>
 				<p class="cse-stat__hint"><?php echo esc_html( count( $ledger['rows'] ) . ' invoices raised' ); ?></p>
 			</div>
 			<div class="cse-stat">
 				<div class="cse-stat__top"><p class="cse-stat__label">Collected</p></div>
-				<p class="cse-stat__value"><?php echo esc_html( cse_inr( $ledger['collected'] ) ); ?></p>
+				<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $ledger['collected'] ) ); ?></p>
 				<p class="cse-stat__hint"><?php echo esc_html( $ledger['total'] > 0 ? round( $ledger['collected'] / $ledger['total'] * 100 ) . '% of demand' : '—' ); ?></p>
 			</div>
 			<div class="cse-stat">
 				<div class="cse-stat__top"><p class="cse-stat__label">Outstanding</p></div>
-				<p class="cse-stat__value"><?php echo esc_html( cse_inr( $ledger['total'] - $ledger['collected'] ) ); ?></p>
+				<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $ledger['total'] - $ledger['collected'] ) ); ?></p>
 				<p class="cse-stat__hint">Across all open invoices</p>
 			</div>
 			<div class="cse-stat">
@@ -570,9 +570,9 @@ function cse_admin_fees_page() {
 									</td>
 									<td><?php echo esc_html( cse_year_label( $row['year'] ) . ' · ' . $row['section'] ); ?></td>
 									<td><?php echo esc_html( $row['term'] ); ?></td>
-									<td><?php echo esc_html( cse_inr( $row['amount'] ) ); ?></td>
-									<td><?php echo esc_html( cse_inr( $row['paid'] ) ); ?></td>
-									<td class="cse-cell-strong"><?php echo esc_html( cse_inr( $balance ) ); ?></td>
+									<td><?php echo esc_html( cse_bdt( $row['amount'] ) ); ?></td>
+									<td><?php echo esc_html( cse_bdt( $row['paid'] ) ); ?></td>
+									<td class="cse-cell-strong"><?php echo esc_html( cse_bdt( $balance ) ); ?></td>
 									<td><?php echo esc_html( $row['due_date'] ? mysql2date( 'j M Y', $row['due_date'] ) : '—' ); ?></td>
 									<td><?php cse_badge( $label['label'], $label['tone'] ); ?></td>
 									<td>
