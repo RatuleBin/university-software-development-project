@@ -72,12 +72,12 @@ function cse_import_demo_data() {
 		array( 'CSE203', 'Database Systems', 2, 3, 'Nusrat Jahan · Sample' ),
 		array( 'CSE301', 'Algorithms', 3, 4, 'Dr. Farzana Rahman · Sample' ),
 		array( 'CSE302', 'Operating Systems', 3, 4, 'Tareq Mahmud · Sample' ),
-		array( 'CSE303', 'Computer Networks', 3, 4, 'Nusrat Jahan · Sample' ),
+		array( 'CSE303', 'Computer Networks', 3, 4, 'Kawser Ahmed · Sample' ),
 		array( 'CSE304', 'Software Engineering', 3, 3, 'Md. Arif Hossain · Sample' ),
-		array( 'CSE305', 'Database Systems Laboratory', 3, 2, 'Tareq Mahmud · Sample' ),
-		array( 'CSE401', 'Machine Learning', 4, 4, 'Dr. Farzana Rahman · Sample' ),
+		array( 'CSE305', 'Database Systems Laboratory', 3, 2, 'Dr. Samira Sultana · Sample' ),
+		array( 'CSE401', 'Machine Learning', 4, 4, 'Mahbubur Rahman · Sample' ),
 		array( 'CSE402', 'Cybersecurity', 4, 4, 'Tareq Mahmud · Sample' ),
-		array( 'CSE403', 'Capstone Project', 4, 6, 'Nusrat Jahan · Sample' ),
+		array( 'CSE403', 'Capstone Project', 4, 6, 'Tamanna Akter · Sample' ),
 	);
 
 	$subjects_by_year = array();
@@ -126,6 +126,16 @@ function cse_import_demo_data() {
 		'Sumaiya Sarker',
 		'Abdullah Al Mamun',
 		'Sadia Rahman',
+		'Rahat Hasan',
+		'Maliha Ahmed',
+		'Zubair Hossain',
+		'Anika Sultana',
+		'Rakibul Islam',
+		'Ishrat Jahan',
+		'Shakib Mahmud',
+		'Rumana Akter',
+		'Adnan Kabir',
+		'Nafisa Rahman',
 	);
 
 	$female_names = array(
@@ -142,14 +152,19 @@ function cse_import_demo_data() {
 		'Mim Akter',
 		'Sumaiya Sarker',
 		'Sadia Rahman',
+		'Maliha Ahmed',
+		'Anika Sultana',
+		'Ishrat Jahan',
+		'Rumana Akter',
+		'Nafisa Rahman',
 	);
 
 	$cohorts = array(
-		array( 1, 'A', 2026, 'CUB-CSE-26-', 1, 6 ),
-		array( 2, 'A', 2025, 'CUB-CSE-25-', 1, 6 ),
-		array( 3, 'A', 2024, 'CUB-CSE-24-', 1, 6 ),
-		array( 3, 'B', 2024, 'CUB-CSE-24B-', 101, 4 ),
-		array( 4, 'A', 2023, 'CUB-CSE-23-', 1, 4 ),
+		array( 1, 'A', 2026, 'CUB-CSE-26-', 1, 8 ),
+		array( 2, 'A', 2025, 'CUB-CSE-25-', 1, 8 ),
+		array( 3, 'A', 2024, 'CUB-CSE-24-', 1, 8 ),
+		array( 3, 'B', 2024, 'CUB-CSE-24B-', 101, 6 ),
+		array( 4, 'A', 2023, 'CUB-CSE-23-', 1, 6 ),
 	);
 
 	$cities = array( 'Dhaka', 'Savar', 'Gazipur', 'Narayanganj', 'Manikganj' );
