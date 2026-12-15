@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CU_PORTAL_VERSION', '1.0.0' );
+define( 'CU_PORTAL_VERSION', '1.1.0' );
 define( 'CU_PORTAL_DIR', get_template_directory() );
 define( 'CU_PORTAL_URI', get_template_directory_uri() );
 
@@ -36,8 +36,10 @@ function cu_portal_setup() {
 add_action( 'after_setup_theme', 'cu_portal_setup' );
 
 function cu_portal_enqueue_assets() {
-	wp_enqueue_style( 'cu-portal-theme', get_stylesheet_uri(), array(), CU_PORTAL_VERSION );
+	wp_enqueue_style( 'cu-portal-fonts', 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap', array(), null );
+	wp_enqueue_style( 'cu-portal-theme', get_stylesheet_uri(), array( 'cu-portal-fonts' ), CU_PORTAL_VERSION );
 	wp_enqueue_style( 'cu-portal-ui', CU_PORTAL_URI . '/assets/css/portal.css', array( 'cu-portal-theme' ), CU_PORTAL_VERSION );
+	wp_enqueue_style( 'cu-portal-typography', CU_PORTAL_URI . '/assets/css/typography.css', array( 'cu-portal-ui' ), CU_PORTAL_VERSION );
 	wp_enqueue_script( 'cu-portal-ui', CU_PORTAL_URI . '/assets/js/portal.js', array(), CU_PORTAL_VERSION, true );
 	wp_localize_script(
 		'cu-portal-ui',
