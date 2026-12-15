@@ -50,8 +50,12 @@ function cityu_classroom_assets() {
 	$style_path = get_theme_file_path( 'style.css' );
 	$script_path = get_theme_file_path( 'app.js' );
 	if ( file_exists( $style_path ) && file_exists( $script_path ) ) { $version .= '.' . filemtime( $style_path ) . '.' . filemtime( $script_path ); }
-	wp_enqueue_style( 'cityu-classroom-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap', array(), null );
+	wp_enqueue_style( 'cityu-classroom-fonts', 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap', array(), null );
 	wp_enqueue_style( 'cityu-classroom', get_stylesheet_uri(), array( 'cityu-classroom-fonts' ), $version );
+	$portal_css = get_theme_file_path( 'assets/portal-ui.css' );
+	if ( file_exists( $portal_css ) ) {
+		wp_enqueue_style( 'cityu-portal-ui', get_theme_file_uri( 'assets/portal-ui.css' ), array( 'cityu-classroom' ), $version . '.' . filemtime( $portal_css ) );
+	}
 	wp_enqueue_script( 'cityu-classroom', get_template_directory_uri() . '/app.js', array(), $version, true );
 	wp_add_inline_script( 'cityu-classroom', 'window.ClassroomConfig = ' . wp_json_encode( array(
 		'apiUrl' => esc_url_raw( rest_url( 'cityu/v1/classroom' ) ),
