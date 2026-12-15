@@ -1410,3 +1410,56 @@ body.wp-admin .cse-field .cse-label {
   border-color: var(--cse-slate-900);
   color: #fff;
 }
+
+/* ------------------------------------------------------ accessibility polish */
+.cse-body :focus-visible {
+  outline: 3px solid var(--cse-amber-500);
+  outline-offset: 3px;
+}
+
+.cse-body .cse-btn,
+.cse-body .cse-card,
+.cse-body .cse-stat {
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+.cse-body .cse-card:hover,
+.cse-body .cse-stat:hover {
+  box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.32);
+}
+
+@media (max-width: 639px) {
+  .cse-container {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .cse-main {
+    padding-top: 20px;
+  }
+
+  .cse-page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .cse-page-head__actions {
+    width: 100%;
+  }
+
+  .cse-page-head__actions .cse-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cse-body *,
+  .cse-body *::before,
+  .cse-body *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
