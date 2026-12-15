@@ -34,6 +34,20 @@ function cse_attendance_statuses() {
 }
 
 /**
+ * Validate a calendar date using the canonical database format.
+ *
+ * @param string $date Date in Y-m-d format.
+ * @return bool
+ */
+function cse_is_valid_date( $date ) {
+	if ( ! is_string( $date ) || ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts ) ) {
+		return false;
+	}
+
+	return checkdate( (int) $parts[2], (int) $parts[3], (int) $parts[1] );
+}
+
+/**
  * Create or upgrade the department tables.
  */
 function cse_install_tables() {
@@ -119,6 +133,11 @@ function cse_install_tables() {
 function cse_add_fee_record( $student_id, $term, $amount, $paid = 0, $due_date = '' ) {
 	global $wpdb;
 
+	$student_id = absint( $student_id );
+	if ( ! $student_id || 'cse_student' !== get_post_type( $student_id ) ) {
+		return 0;
+	}
+
 	$amount = max( 0, (int) $amount );
 	$paid   = min( max( 0, (int) $paid ), $amount );
 
@@ -131,7 +150,7 @@ function cse_add_fee_record( $student_id, $term, $amount, $paid = 0, $due_date =
 	);
 	$formats = array( '%d', '%s', '%d', '%d', '%s' );
 
-	if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $due_date ) ) {
+	if ( cse_is_valid_date( (string) $due_date ) ) {
 		$row['due_date'] = $due_date;
 		$formats[]       = '%s';
 	}
@@ -153,7 +172,7 @@ function cse_save_attendance_row( $student_id, $date, $status ) {
 	global $wpdb;
 
 	$student_id = absint( $student_id );
-	if ( ! $student_id ) {
+	if ( ! $student_id || 'cse_student' !== get_post_type( $student_id ) || ! cse_is_valid_date( $date ) ) {
 		return;
 	}
 	if ( ! in_array( $status, cse_attendance_statuses(), true ) ) {
@@ -186,7 +205,7 @@ function cse_save_mark_row( $student_id, $subject_id, $internal, $external ) {
 
 	$student_id = absint( $student_id );
 	$subject_id = absint( $subject_id );
-	if ( ! $student_id || ! $subject_id ) {
+	if ( ! $student_id || ! $subject_id || 'cse_student' !== get_post_type( $student_id ) || 'cse_subject' !== get_post_type( $subject_id ) ) {
 		return;
 	}
 
@@ -222,8 +241,20 @@ function cse_save_mark_row( $student_id, $subject_id, $internal, $external ) {
 function cse_save_timetable_slot( $year, $section, $day, $period, $subject_id = 0, $room = '' ) {
 	global $wpdb;
 
+	$year       = absint( $year );
+	$period     = absint( $period );
+	$section    = sanitize_text_field( $section );
+	$day        = sanitize_text_field( $day );
+	$subject_id = absint( $subject_id );
+	if ( $year < 1 || $year > 4 || $period < 1 || $period > 7 || ! preg_match( '/^[A-Za-z0-9_-]{1,4}$/', $section ) || ! in_array( $day, cse_days(), true ) ) {
+		return;
+	}
+	if ( $subject_id && 'cse_subject' !== get_post_type( $subject_id ) ) {
+		return;
+	}
+
 	$table       = cse_table( 'timetable' );
-	$subject_sql = $subject_id ? $wpdb->prepare( '%d', absint( $subject_id ) ) : 'NULL';
+	$subject_sql = $subject_id ? $wpdb->prepare( '%d', $subject_id ) : 'NULL';
 
 	$wpdb->query(
 		$wpdb->prepare(
@@ -1145,7 +1176,7 @@ function cse_insert_student( $data ) {
 	if ( empty( $fees ) ) {
 		$fees = array(
 			array(
-				'term'     => '2025-26 Odd Semester Tuition',
+				'term'     => '[Sample] Current semester tuition — verify with Accounts',
 				'amount'   => 62500,
 				'paid'     => 0,
 				'due_date' => gmdate( 'Y-m-d', time() + 21 * DAY_IN_SECONDS ),

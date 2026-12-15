@@ -59,8 +59,8 @@ function cse_handle_save_attendance() {
 	check_admin_referer( 'cse_save_attendance', 'cse_nonce' );
 
 	$date = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
-	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
-		$date = gmdate( 'Y-m-d' );
+	if ( ! cse_is_valid_date( $date ) ) {
+		cse_finish( array( 'cse_notice' => 'invalid_date' ) );
 	}
 
 	$student_ids = isset( $_POST['student_id'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['student_id'] ) ) : array();

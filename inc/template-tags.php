@@ -351,6 +351,7 @@ function cse_flash_message() {
 		'subject_saved'    => array( 'Subject added to the curriculum.', 'emerald' ),
 		'demo_imported'    => array( 'Demo dataset imported. Explore the dashboard, directory and registers.', 'emerald' ),
 		'empty'            => array( 'No students were selected for this action.', 'rose' ),
+		'invalid_date'     => array( 'Enter a valid calendar date before saving attendance.', 'rose' ),
 		'missing'          => array( 'Required fields were empty. Please try again.', 'rose' ),
 		'duplicate'        => array( 'That course code or roll number already exists.', 'rose' ),
 	);
