@@ -169,7 +169,7 @@ $cse_has_filters = ( '' !== $cse_search || $cse_year || '' !== $cse_section || '
 								<?php elseif ( 'paid' === $cse_fee_status ) : ?>
 									<?php cse_badge( 'Cleared', 'emerald' ); ?>
 								<?php else : ?>
-									<?php cse_badge( cse_inr( $cse_student['fee_total'] - $cse_student['fee_paid'] ) . ' due', $cse_fee_label['tone'] ); ?>
+									<?php cse_badge( cse_bdt( $cse_student['fee_total'] - $cse_student['fee_paid'] ) . ' due', $cse_fee_label['tone'] ); ?>
 								<?php endif; ?>
 							</td>
 						</tr>

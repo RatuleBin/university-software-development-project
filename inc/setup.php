@@ -26,8 +26,10 @@ add_action( 'after_setup_theme', 'cse_theme_setup' );
  * Front-end assets.
  */
 function cse_enqueue_assets() {
-	wp_enqueue_style( 'cse-style', get_stylesheet_uri(), array(), CSE_THEME_VERSION );
+	wp_enqueue_style( 'cse-fonts', 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap', array(), null );
+	wp_enqueue_style( 'cse-style', get_stylesheet_uri(), array( 'cse-fonts' ), CSE_THEME_VERSION );
 	wp_enqueue_style( 'cse-app', CSE_THEME_URI . '/assets/css/app.css', array( 'cse-style' ), CSE_THEME_VERSION );
+	wp_enqueue_style( 'cse-branding', CSE_THEME_URI . '/assets/css/branding.css', array( 'cse-app' ), CSE_THEME_VERSION );
 	wp_enqueue_script(
 		'cse-app',
 		CSE_THEME_URI . '/assets/js/app.js',
@@ -374,7 +376,7 @@ function cse_render_student_summary_box( $post ) {
 	echo '<div class="cse-stack" style="gap:10px;">';
 	echo '<p style="margin:0;" class="cse-muted">Attendance: <strong style="color:#0f172a;">' . esc_html( null === $summary['pct'] ? '—' : $summary['pct'] . '%' ) . '</strong> (' . (int) $summary['attended'] . '/' . (int) $summary['held'] . ' sessions)</p>';
 	echo '<p style="margin:0;" class="cse-muted">Subjects with marks: <strong style="color:#0f172a;">' . count( $detail['marks'] ) . '</strong></p>';
-	echo '<p style="margin:0;" class="cse-muted">Fee balance: <strong style="color:#0f172a;">' . esc_html( cse_inr( $total - $paid ) ) . '</strong></p>';
+	echo '<p style="margin:0;" class="cse-muted">Fee balance: <strong style="color:#0f172a;">' . esc_html( cse_bdt( $total - $paid ) ) . '</strong></p>';
 	echo '<p style="margin:0;" class="cse-muted">Ledger rows: ' . count( $detail['fees'] ) . '</p>';
 	echo '</div>';
 }

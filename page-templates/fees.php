@@ -42,18 +42,18 @@ $cse_filters = array(
 <div class="cse-grid cse-grid--4">
 	<div class="cse-stat">
 		<p class="cse-stat__label">Total demand</p>
-		<p class="cse-stat__value"><?php echo esc_html( cse_inr( $cse_ledger['total'] ) ); ?></p>
+		<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $cse_ledger['total'] ) ); ?></p>
 		<p class="cse-stat__hint"><?php echo esc_html( count( $cse_ledger['rows'] ) . ' invoices raised' ); ?></p>
 	</div>
 	<div class="cse-stat">
 		<p class="cse-stat__label">Collected</p>
-		<p class="cse-stat__value"><?php echo esc_html( cse_inr( $cse_ledger['collected'] ) ); ?></p>
+		<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $cse_ledger['collected'] ) ); ?></p>
 		<?php cse_progress( $cse_collected_pc, 'emerald' ); ?>
 		<p class="cse-stat__hint"><?php echo esc_html( $cse_collected_pc . '% of demand' ); ?></p>
 	</div>
 	<div class="cse-stat">
 		<p class="cse-stat__label">Outstanding</p>
-		<p class="cse-stat__value"><?php echo esc_html( cse_inr( $cse_outstanding ) ); ?></p>
+		<p class="cse-stat__value"><?php echo esc_html( cse_bdt( $cse_outstanding ) ); ?></p>
 		<?php cse_progress( 100 - $cse_collected_pc, $cse_outstanding > 0 ? 'amber' : 'emerald' ); ?>
 		<p class="cse-stat__hint">Across all open invoices</p>
 	</div>
@@ -126,9 +126,9 @@ $cse_filters = array(
 							</td>
 							<td><?php echo esc_html( cse_year_label( $cse_row['year'] ) . ' · ' . $cse_row['section'] ); ?></td>
 							<td><?php echo esc_html( $cse_row['term'] ); ?></td>
-							<td><?php echo esc_html( cse_inr( $cse_row['amount'] ) ); ?></td>
-							<td><?php echo esc_html( cse_inr( $cse_row['paid'] ) ); ?></td>
-							<td class="cse-cell-strong"><?php echo esc_html( cse_inr( $cse_balance ) ); ?></td>
+							<td><?php echo esc_html( cse_bdt( $cse_row['amount'] ) ); ?></td>
+							<td><?php echo esc_html( cse_bdt( $cse_row['paid'] ) ); ?></td>
+							<td class="cse-cell-strong"><?php echo esc_html( cse_bdt( $cse_balance ) ); ?></td>
 							<td><?php echo esc_html( $cse_row['due_date'] ? mysql2date( 'j M Y', $cse_row['due_date'] ) : '—' ); ?></td>
 							<td><?php cse_badge( $cse_label['label'], $cse_label['tone'] ); ?></td>
 							<?php if ( $cse_can_manage ) : ?>
