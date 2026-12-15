@@ -1,7 +1,0 @@
-node_modules/
-.next/
-.turbo/
-coverage/
-*.tsbuildinfo
-.env*
-!.env.example
