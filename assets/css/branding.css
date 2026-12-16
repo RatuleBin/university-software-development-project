@@ -141,3 +141,15 @@ body.cse-body { font-family: var(--cse-font); letter-spacing: -.008em; text-rend
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Give the three score summary cards a true three-column desktop layout. */
+@media (min-width: 640px) {
+  .cse-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .cse-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
