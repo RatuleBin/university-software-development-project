@@ -151,3 +151,13 @@ C compiler and PHP never executes the program.
 The tool counts present, late, absent, and unmarked entries for the selected day.
 It counts late as attended and excludes unmarked entries from the percentage.
 This is a daily class summary, not a student's term attendance percentage.
+
+### Rename already imported demo students
+
+After updating the theme, open **CityU Portal → Department Dashboard** and look
+for **Update existing demo student names**. Review the roll-to-name mapping,
+select the records you want to rename, and click **Update selected names**.
+Only exact matches from the first ten records of the legacy demo import are
+shown. This updates the English display name without changing rolls, Bengali
+names, email addresses, attendance, marks, or fees. Use **Students → Edit** for
+records that do not match the legacy demo data.

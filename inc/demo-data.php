@@ -191,6 +191,24 @@ function cse_demo_fill_missing_details() {
 }
 
 /**
+ * Names for new demo imports, in the requested order.
+ */
+function cse_demo_current_roster() {
+	return array(
+		'Mohammad Rahman'   => 'মোহাম্মদ রহমান',
+		'Tanvir Ahmed'      => 'তানভীর আহমেদ',
+		'Nusrat Jahan'      => 'নুসরাত জাহান',
+		'Sadia Islam'       => 'সাদিয়া ইসলাম',
+		'Arif Hossain'      => 'আরিফ হোসেন',
+		'Mehedi Hasan'      => 'মেহেদী হাসান',
+		'Farhana Akter'     => 'ফারহানা আক্তার',
+		'Sakib Mahmud'      => 'সাকিব মাহমুদ',
+		'Tasnim Chowdhury'  => 'তাসনিম চৌধুরী',
+		'Fahim Abdullah'    => 'ফাহিম আব্দুল্লাহ',
+	);
+}
+
+/**
  * Create a complete demo department.
  *
  * @return array<string,int|bool>
@@ -250,19 +268,7 @@ function cse_import_demo_data() {
 	}
 
 	/* ---------------------------------------------------------- students */
-	// Keep the historical name map above for backfilling existing demo profiles.
-	$roster = array(
-		'Mohammad Rahman'   => 'মোহাম্মদ রহমান',
-		'Tanvir Ahmed'      => 'তানভীর আহমেদ',
-		'Nusrat Jahan'      => 'নুসরাত জাহান',
-		'Sadia Islam'       => 'সাদিয়া ইসলাম',
-		'Arif Hossain'      => 'আরিফ হোসেন',
-		'Mehedi Hasan'      => 'মেহেদী হাসান',
-		'Farhana Akter'     => 'ফারহানা আক্তার',
-		'Sakib Mahmud'      => 'সাকিব মাহমুদ',
-		'Tasnim Chowdhury'  => 'তাসনিম চৌধুরী',
-		'Fahim Abdullah'    => 'ফাহিম আব্দুল্লাহ',
-	);
+	$roster = cse_demo_current_roster();
 	$names = array_keys( $roster );
 
 	$female_names = array(
@@ -476,3 +482,61 @@ function cse_handle_import_demo() {
 	cse_finish( array( 'cse_flash' => $result['skipped'] ? 'demo_skipped' : 'demo_imported' ) );
 }
 add_action( 'admin_post_cse_import_demo', 'cse_handle_import_demo' );
+
+/**
+ * Match the first ten records from the legacy demo roster by roll, original
+ * title and original synthetic email. Leave edited and non-demo posts alone.
+ */
+function cse_demo_name_changes() {
+	$old_names = array_slice( array_keys( cse_demo_student_names() ), 0, 10 );
+	$new_names = array_keys( cse_demo_current_roster() );
+	$changes   = array();
+	foreach ( $old_names as $index => $old_name ) {
+		$first_cohort = $index < 8;
+		$suffix       = sprintf( '%03d', $first_cohort ? $index + 1 : $index - 7 );
+		$roll         = ( $first_cohort ? 'CUB-CSE-26-' : 'CUB-CSE-25-' ) . $suffix;
+		$email        = strtolower( str_replace( ' ', '.', $old_name ) . '.' . $suffix . '@students.example' );
+		$matches      = get_posts(
+			array(
+				'post_type'      => 'cse_student',
+				'post_status'    => 'publish',
+				'posts_per_page' => 2,
+				'no_found_rows'  => true,
+				'meta_query'     => array(
+					array( 'key' => '_cse_roll_no', 'value' => $roll ),
+					array( 'key' => '_cse_email', 'value' => $email ),
+				),
+			)
+		);
+		if ( 1 !== count( $matches ) || $matches[0]->post_title !== $old_name || ! current_user_can( 'edit_post', $matches[0]->ID ) ) {
+			continue;
+		}
+		$changes[ $matches[0]->ID ] = array( 'roll' => $roll, 'old' => $old_name, 'new' => $new_names[ $index ] );
+	}
+	return $changes;
+}
+
+/** Apply only explicitly selected, still-matching legacy demo titles. */
+function cse_handle_rename_demo_students() {
+	cse_require_manager();
+	check_admin_referer( 'cse_rename_demo_students', 'cse_nonce' );
+	$selection = isset( $_POST['demo_name_ids'] ) && is_array( $_POST['demo_name_ids'] ) ? $_POST['demo_name_ids'] : array();
+	$changes   = cse_demo_name_changes();
+	$updated   = 0;
+	$failed    = 0;
+	foreach ( array_unique( array_map( 'absint', array_filter( $selection, 'is_string' ) ) ) as $id ) {
+		if ( ! isset( $changes[ $id ] ) ) {
+			++$failed;
+			continue;
+		}
+		$result = wp_update_post( array( 'ID' => $id, 'post_title' => $changes[ $id ]['new'] ), true );
+		if ( is_wp_error( $result ) || ! $result ) {
+			++$failed;
+		} else {
+			++$updated;
+		}
+	}
+	$flash = $failed ? 'demo_rename_incomplete' : ( $updated ? 'demo_renamed' : 'empty' );
+	cse_finish( array( 'cse_flash' => $flash ) );
+}
+add_action( 'admin_post_cse_rename_demo_students', 'cse_handle_rename_demo_students' );

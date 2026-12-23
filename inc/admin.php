@@ -59,6 +59,7 @@ function cse_admin_dashboard_page() {
 
 	$data = cse_get_dashboard();
 	$has_students = $data['counts']['total'] > 0;
+	$name_changes = $has_students ? cse_demo_name_changes() : array();
 	?>
 	<div class="wrap">
 		<div class="cse-page-head">
@@ -83,7 +84,7 @@ function cse_admin_dashboard_page() {
 				<div class="cse-card__head">
 					<div>
 						<h2>Load demo data</h2>
-						<p>Creates 36 sample students with Bangladeshi details, 14 subjects, attendance, marks, fees, a timetable and notices.</p>
+						<p>Creates 10 sample students with Bangladeshi details, 14 subjects, attendance, marks, fees, a timetable and notices.</p>
 					</div>
 				</div>
 				<div class="cse-card__body">
@@ -92,6 +93,29 @@ function cse_admin_dashboard_page() {
 						<button type="submit" class="cse-btn cse-btn--primary">Import demo dataset</button>
 					</form>
 				</div>
+			</div>
+		<?php endif; ?>
+
+		<?php if ( $name_changes ) : ?>
+			<div class="cse-card" style="margin-bottom:20px;">
+				<div class="cse-card__head">
+					<div>
+						<h2>Update existing demo student names</h2>
+						<p>Review the roll-to-name mapping and select the rows to update. Only the English display name changes.</p>
+					</div>
+				</div>
+				<form class="cse-card__body" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php cse_form_fields( 'cse_rename_demo_students', 'cse_rename_demo_students' ); ?>
+					<fieldset>
+						<legend>Select demo students to rename</legend>
+						<?php foreach ( $name_changes as $id => $change ) : ?>
+							<p><label><input type="checkbox" name="demo_name_ids[]" value="<?php echo esc_attr( (string) $id ); ?>" />
+								<?php echo esc_html( $change['roll'] . ': ' . $change['old'] . ' → ' . $change['new'] ); ?>
+							</label></p>
+						<?php endforeach; ?>
+					</fieldset>
+					<button type="submit" class="cse-btn cse-btn--primary">Update selected names</button>
+				</form>
 			</div>
 		<?php endif; ?>
 
