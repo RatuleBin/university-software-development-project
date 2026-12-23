@@ -1,0 +1,10 @@
+BEGIN;
+CREATE TABLE IF NOT EXISTS seed_history (name TEXT PRIMARY KEY);
+INSERT OR IGNORE INTO students SELECT 'DEMO-001','Sample Student',1,'A' WHERE NOT EXISTS (SELECT 1 FROM seed_history WHERE name='demo-v1');
+INSERT OR IGNORE INTO attendance SELECT 'DEMO-001','2026-12-20','Present' WHERE NOT EXISTS (SELECT 1 FROM seed_history WHERE name='demo-v1');
+INSERT OR IGNORE INTO marks SELECT 'DEMO-001','CSE101',34,52 WHERE NOT EXISTS (SELECT 1 FROM seed_history WHERE name='demo-v1');
+INSERT OR IGNORE INTO fees SELECT 'DEMO-001','Demo term',18000,12000 WHERE NOT EXISTS (SELECT 1 FROM seed_history WHERE name='demo-v1');
+INSERT OR IGNORE INTO timetable SELECT 'Year 1 · A','Monday',1,'CSE101 · Programming Fundamentals','Demo lab' WHERE NOT EXISTS (SELECT 1 FROM seed_history WHERE name='demo-v1');
+INSERT INTO notices(title,body) SELECT 'Welcome to the CSE portal','This is a demonstration notice. No real student records are included.' WHERE NOT EXISTS (SELECT 1 FROM seed_history WHERE name='demo-v1');
+INSERT OR IGNORE INTO seed_history VALUES ('demo-v1');
+COMMIT;
