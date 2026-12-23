@@ -100,71 +100,31 @@ function cse_import_demo_data() {
 
 	/* ---------------------------------------------------------- students */
 	$names = array(
+		'Mohammad Rahman',
 		'Tanvir Ahmed',
 		'Nusrat Jahan',
-		'Mahmudul Hasan',
 		'Sadia Islam',
-		'Raihan Kabir',
-		'Farzana Akter',
-		'Shihab Uddin',
-		'Tanjila Sultana',
-		'Fahim Rahman',
-		'Samia Haque',
-		'Imran Hossain',
-		'Tasnim Chowdhury',
+		'Arif Hossain',
 		'Mehedi Hasan',
-		'Nabila Islam',
-		'Arifur Rahman',
-		'Jannatul Ferdous',
-		'Sakib Ahmed',
-		'Sharmeen Akter',
-		'Nafis Uddin',
-		'Fariha Tasnim',
-		'Rashedul Islam',
-		'Mim Akter',
-		'Nayeem Hossain',
-		'Sumaiya Sarker',
-		'Abdullah Al Mamun',
-		'Sadia Rahman',
-		'Rahat Hasan',
-		'Maliha Ahmed',
-		'Zubair Hossain',
-		'Anika Sultana',
-		'Rakibul Islam',
-		'Ishrat Jahan',
-		'Shakib Mahmud',
-		'Rumana Akter',
-		'Adnan Kabir',
-		'Nafisa Rahman',
+		'Farhana Akter',
+		'Sakib Mahmud',
+		'Tasnim Chowdhury',
+		'Fahim Abdullah',
 	);
 
 	$female_names = array(
 		'Nusrat Jahan',
 		'Sadia Islam',
-		'Farzana Akter',
-		'Tanjila Sultana',
-		'Samia Haque',
+		'Farhana Akter',
 		'Tasnim Chowdhury',
-		'Nabila Islam',
-		'Jannatul Ferdous',
-		'Sharmeen Akter',
-		'Fariha Tasnim',
-		'Mim Akter',
-		'Sumaiya Sarker',
-		'Sadia Rahman',
-		'Maliha Ahmed',
-		'Anika Sultana',
-		'Ishrat Jahan',
-		'Rumana Akter',
-		'Nafisa Rahman',
 	);
 
 	$cohorts = array(
-		array( 1, 'A', 2026, 'CUB-CSE-26-', 1, 8 ),
-		array( 2, 'A', 2025, 'CUB-CSE-25-', 1, 8 ),
-		array( 3, 'A', 2024, 'CUB-CSE-24-', 1, 8 ),
-		array( 3, 'B', 2024, 'CUB-CSE-24B-', 101, 6 ),
-		array( 4, 'A', 2023, 'CUB-CSE-23-', 1, 6 ),
+		array( 1, 'A', 2026, 'CUB-CSE-26-', 1, 2 ),
+		array( 2, 'A', 2025, 'CUB-CSE-25-', 1, 2 ),
+		array( 3, 'A', 2024, 'CUB-CSE-24-', 1, 2 ),
+		array( 3, 'B', 2024, 'CUB-CSE-24B-', 101, 2 ),
+		array( 4, 'A', 2023, 'CUB-CSE-23-', 1, 2 ),
 	);
 
 	$cities = array( 'Dhaka', 'Savar', 'Gazipur', 'Narayanganj', 'Manikganj' );
@@ -172,7 +132,7 @@ function cse_import_demo_data() {
 
 	$student_ids = array();
 	$name_index  = 0;
-	$weak_indexes = array( 4, 11, 19 );
+	$weak_indexes = array( 4, 7, 9 );
 
 	foreach ( $cohorts as $cohort ) {
 		list( $year, $section, $admission, $prefix, $start, $count ) = $cohort;

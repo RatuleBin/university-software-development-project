@@ -39,7 +39,7 @@ if ( ! $cse_can_manage ) {
 	);
 	?>
 
-<div class="cse-page-head">
+<div class="cse-page-head cse-page-head--portal">
 	<div>
 		<p class="cse-eyebrow">City University Bangladesh · CSE</p>
 		<h1>CSE Student Portal</h1>
@@ -85,7 +85,7 @@ if ( ! $cse_can_manage ) {
 								</p>
 							</div>
 							<?php if ( $cse_module_url ) : ?>
-								<a class="cse-card__link" href="<?php echo esc_url( $cse_module_url ); ?>">Open &rarr;</a>
+								<a class="cse-card__link" href="<?php echo esc_url( $cse_module_url ); ?>" aria-label="<?php echo esc_attr( sprintf( 'Open %s', $cse_module[0] ) ); ?>">Open &rarr;</a>
 							<?php endif; ?>
 						</div>
 					</li>
@@ -154,7 +154,7 @@ $cse_fees_url       = cse_page_url_by_template( 'page-templates/fees.php' );
 $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 ?>
 
-<div class="cse-page-head">
+<div class="cse-page-head cse-page-head--portal">
 	<div>
 		<p class="cse-eyebrow">City University Bangladesh · CSE</p>
 		<h1>Department Overview</h1>

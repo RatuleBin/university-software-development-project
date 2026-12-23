@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 </head>
 <body <?php body_class( 'cse-body' ); ?>>
 <?php wp_body_open(); ?>
+<a class="cse-skip-link" href="#cse-content"><?php esc_html_e( 'Skip to content', 'cse-dept' ); ?></a>
 <header class="cse-topbar">
 	<div class="cse-container cse-topbar__inner">
 		<a class="cse-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="City University Bangladesh CSE portal home">
@@ -31,7 +32,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<nav class="cse-nav" aria-label="Department">
 			<?php foreach ( cse_nav_links() as $label => $url ) : ?>
-				<a class="cse-nav__link<?php echo cse_is_current_url( $url ) ? ' is-active' : ''; ?>" href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $label ); ?></a>
+				<?php $cse_current = cse_is_current_url( $url ); ?>
+				<a class="cse-nav__link<?php echo $cse_current ? ' is-active' : ''; ?>" href="<?php echo esc_url( $url ); ?>"<?php if ( $cse_current ) : ?> aria-current="page"<?php endif; ?>><?php echo esc_html( $label ); ?></a>
 			<?php endforeach; ?>
 		</nav>
 
@@ -48,5 +50,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 	</div>
 </header>
-<main id="cse-content" class="cse-main">
+<main id="cse-content" class="cse-main" tabindex="-1">
 	<div class="cse-container">

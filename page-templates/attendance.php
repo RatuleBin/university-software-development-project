@@ -28,11 +28,11 @@ if ( empty( $cse_sections ) ) {
 	$cse_sections = array( 'A' );
 }
 
-$cse_register = cse_get_attendance_register( $cse_date, $cse_year, $cse_section );
 $cse_can_manage = cse_can_manage();
+$cse_register   = $cse_can_manage ? cse_get_attendance_register( $cse_date, $cse_year, $cse_section ) : array( 'students' => array() );
 
 $cse_shortage = array();
-foreach ( cse_get_students() as $cse_student ) {
+foreach ( $cse_can_manage ? cse_get_students() : array() as $cse_student ) {
 	if ( 'active' !== $cse_student['status'] || null === $cse_student['attendance_pct'] ) {
 		continue;
 	}
@@ -58,16 +58,6 @@ usort(
 
 <?php cse_the_flash(); ?>
 
-<?php if ( $cse_can_manage && ! empty( $cse_register['students'] ) ) : ?>
-	<form class="cse-inline-actions" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-		<?php wp_nonce_field( 'cse_export_attendance_statuses' ); ?>
-		<input type="hidden" name="action" value="cse_export_attendance_statuses" />
-		<input type="hidden" name="date" value="<?php echo esc_attr( $cse_date ); ?>" />
-		<input type="hidden" name="year" value="<?php echo esc_attr( (string) $cse_year ); ?>" />
-		<input type="hidden" name="section" value="<?php echo esc_attr( $cse_section ); ?>" />
-		<button type="submit" class="cse-btn cse-btn--ghost">Download saved statuses for C summary</button>
-	</form>
-<?php endif; ?>
 
 <div class="cse-card" style="margin-bottom:20px;">
 	<form class="cse-filter-bar" method="get" action="<?php echo esc_url( $cse_base_url ); ?>">
@@ -111,35 +101,25 @@ usort(
 				</div>
 			</div>
 
+			<?php if ( $cse_can_manage && ! empty( $cse_register['students'] ) ) : ?>
+				<form class="cse-card__body cse-attendance-export" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'cse_export_attendance_statuses' ); ?>
+					<input type="hidden" name="action" value="cse_export_attendance_statuses" />
+					<input type="hidden" name="date" value="<?php echo esc_attr( $cse_date ); ?>" />
+					<input type="hidden" name="year" value="<?php echo esc_attr( (string) $cse_year ); ?>" />
+					<input type="hidden" name="section" value="<?php echo esc_attr( $cse_section ); ?>" />
+					<button type="submit" class="cse-btn cse-btn--ghost">Download saved statuses</button>
+					<p>Use this file with the offline C attendance tool. It contains no student names or IDs.</p>
+				</form>
+			<?php endif; ?>
+
 			<?php if ( ! $cse_can_manage ) : ?>
 				<div class="cse-signin">
 					<h2>Coordinator access required</h2>
-					<p>Sign in with a coordinator account to mark attendance. The register is read-only for visitors.</p>
+					<p>Sign in with a coordinator account to view or mark attendance.</p>
 					<a class="cse-btn cse-btn--primary" href="<?php echo esc_url( wp_login_url( cse_current_request_url() ) ); ?>">Sign in</a>
 				</div>
 
-				<?php if ( ! empty( $cse_register['students'] ) ) : ?>
-					<div class="cse-table-wrap">
-						<table class="cse-table cse-table--compact">
-							<thead>
-								<tr>
-									<th>Roll no</th>
-									<th>Student</th>
-									<th>Marked</th>
-								</tr>
-							</thead>
-							<tbody>
-								<?php foreach ( $cse_register['students'] as $cse_student ) : ?>
-									<tr>
-										<td class="cse-cell-strong"><?php echo esc_html( $cse_student['roll_no'] ); ?></td>
-										<td><?php echo esc_html( $cse_student['name'] ); ?></td>
-										<td><?php echo esc_html( $cse_student['marked'] ? ucfirst( $cse_student['marked'] ) : '—' ); ?></td>
-									</tr>
-								<?php endforeach; ?>
-							</tbody>
-						</table>
-					</div>
-				<?php endif; ?>
 			<?php elseif ( empty( $cse_register['students'] ) ) : ?>
 				<div class="cse-empty">
 					<p>No students in this class</p>
