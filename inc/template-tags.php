@@ -297,6 +297,11 @@ function cse_period_time( $period ) {
  * @return string
  */
 function cse_page_url_by_template( $template ) {
+	static $urls = array();
+	if ( isset( $urls[ $template ] ) ) {
+		return $urls[ $template ];
+	}
+
 	$query = new WP_Query(
 		array(
 			'post_type'              => 'page',
@@ -310,11 +315,8 @@ function cse_page_url_by_template( $template ) {
 		)
 	);
 
-	if ( ! empty( $query->posts ) ) {
-		return get_permalink( (int) $query->posts[0] );
-	}
-
-	return '';
+	$urls[ $template ] = empty( $query->posts ) ? '' : (string) get_permalink( (int) $query->posts[0] );
+	return $urls[ $template ];
 }
 
 /**
@@ -361,6 +363,18 @@ function cse_current_path() {
  * @return bool
  */
 function cse_is_current_url( $url ) {
+	if ( untrailingslashit( $url ) === untrailingslashit( home_url( '/' ) ) ) {
+		return is_front_page();
+	}
+
+	$query = wp_parse_url( $url, PHP_URL_QUERY );
+	if ( $query ) {
+		parse_str( $query, $args );
+		if ( isset( $args['page_id'] ) && is_scalar( $args['page_id'] ) ) {
+			return is_page( (int) $args['page_id'] );
+		}
+	}
+
 	$path = wp_parse_url( $url, PHP_URL_PATH );
 	if ( ! $path ) {
 		return false;

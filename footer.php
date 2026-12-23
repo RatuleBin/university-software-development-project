@@ -13,8 +13,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</main>
 	<footer class="cse-footer">
 		<div class="cse-container cse-footer__inner">
-			<p>City University Bangladesh &middot; Department of Computer Science &amp; Engineering &middot; <?php echo esc_html( current_datetime()->format( 'Y' ) ); ?></p>
-			<p><?php echo esc_html( get_bloginfo( 'description' ) ? get_bloginfo( 'description' ) : 'CSE student and academic management portal.' ); ?></p>
+			<div class="cse-footer__identity">
+				<strong>City University Bangladesh</strong>
+				<p>Department of Computer Science &amp; Engineering &middot; <?php echo esc_html( current_datetime()->format( 'Y' ) ); ?></p>
+			</div>
+			<nav class="cse-footer__links" aria-label="Footer">
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">Portal home</a>
+				<?php foreach ( array( 'Notices' => 'page-templates/notices.php', 'Timetable' => 'page-templates/timetable.php' ) as $cse_footer_label => $cse_footer_template ) : ?>
+					<?php $cse_footer_url = cse_page_url_by_template( $cse_footer_template ); ?>
+					<?php if ( $cse_footer_url ) : ?>
+						<a href="<?php echo esc_url( $cse_footer_url ); ?>"><?php echo esc_html( $cse_footer_label ); ?></a>
+					<?php endif; ?>
+				<?php endforeach; ?>
+			</nav>
 		</div>
 	</footer>
 	<?php wp_footer(); ?>
