@@ -58,6 +58,17 @@ usort(
 
 <?php cse_the_flash(); ?>
 
+<?php if ( $cse_can_manage && ! empty( $cse_register['students'] ) ) : ?>
+	<form class="cse-inline-actions" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<?php wp_nonce_field( 'cse_export_attendance_statuses' ); ?>
+		<input type="hidden" name="action" value="cse_export_attendance_statuses" />
+		<input type="hidden" name="date" value="<?php echo esc_attr( $cse_date ); ?>" />
+		<input type="hidden" name="year" value="<?php echo esc_attr( (string) $cse_year ); ?>" />
+		<input type="hidden" name="section" value="<?php echo esc_attr( $cse_section ); ?>" />
+		<button type="submit" class="cse-btn cse-btn--ghost">Download saved statuses for C summary</button>
+	</form>
+<?php endif; ?>
+
 <div class="cse-card" style="margin-bottom:20px;">
 	<form class="cse-filter-bar" method="get" action="<?php echo esc_url( $cse_base_url ); ?>">
 		<?php cse_page_query_hidden(); ?>

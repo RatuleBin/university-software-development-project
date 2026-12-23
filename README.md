@@ -1,12 +1,5 @@
 # City University Bangladesh — CSE Portal
 
-## Standalone C edition
-
-The [standalone portal](standalone/README.md) uses C and SQLite for the application
-and reuses the theme's CSS and logo. The WordPress theme below remains available
-as the original edition; neither edition depends on the other at runtime.
-
-
 A self-contained WordPress theme for the City University Bangladesh Computer Science & Engineering
 student and academic management portal. It uses the official university logo and Bangladesh taka
 for fee records, with no plugins, build step or external application services.
@@ -104,3 +97,27 @@ cse-student-management/
 * **Grading scale** — `cse_grade()` in `inc/template-tags.php`.
 * **Period timings** — `cse_period_time()` in `inc/template-tags.php`.
 * **Default fee demand** — the 62,500 BDT row created for a manually added student is explicitly marked as sample data and must be verified against the official Accounts schedule. Its label is set in `cse_save_student_meta()` (`inc/setup.php`).
+
+## Optional C attendance companion
+
+The website still runs as a WordPress theme. The C program is bundled with the
+source under `tools/attendance/` and runs offline; the web host does not need a
+C compiler and PHP never executes the program.
+
+1. Sign in as a coordinator, open **Attendance**, and load a date and class.
+2. Save any changes, then click **Download saved statuses for C summary**.
+   The file contains only status lines, grouped by status, with no names or IDs.
+3. Compile and run the tool from the repository root:
+
+   ```sh
+   cc -std=c11 -O2 -Wall -Wextra tools/attendance/attendance.c -o tools/attendance/attendance-summary
+   ./tools/attendance/attendance-summary /path/to/attendance-status.txt
+   ```
+
+   On Windows with GCC (for example via MSYS2), compile with `gcc` and name the
+   output `tools/attendance/attendance-summary.exe`, then run that executable
+   with the downloaded file as its argument.
+
+The tool counts present, late, absent, and unmarked entries for the selected day.
+It counts late as attended and excludes unmarked entries from the percentage.
+This is a daily class summary, not a student's term attendance percentage.
