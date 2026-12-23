@@ -412,6 +412,8 @@ function cse_flash_message() {
 		'subject_saved'    => array( 'Subject added to the curriculum.', 'emerald' ),
 		'slot_invalid'     => array( 'That period could not be saved. Check the class, subject and room.', 'rose' ),
 		'demo_skipped'     => array( 'Demo dataset not imported because students are already on the rolls.', 'rose' ),
+		'demo_renamed'     => array( 'Selected demo student names were updated.', 'emerald' ),
+		'demo_rename_incomplete' => array( 'Some selected names could not be updated. Review the remaining matches before retrying.', 'rose' ),
 		'demo_imported'    => array( 'Demo dataset imported. Explore the dashboard, directory and registers.', 'emerald' ),
 		'empty'            => array( 'No students were selected for this action.', 'rose' ),
 		'invalid_date'     => array( 'Enter a valid calendar date before saving attendance.', 'rose' ),
