@@ -21,3 +21,4 @@ require_once CSE_THEME_DIR . '/inc/template-tags.php';
 require_once CSE_THEME_DIR . '/inc/handlers.php';
 require_once CSE_THEME_DIR . '/inc/admin.php';
 require_once CSE_THEME_DIR . '/inc/demo-data.php';
+require_once CSE_THEME_DIR . '/inc/attendance-export.php';
