@@ -59,9 +59,37 @@
     }
   });
 
+  function enableTableScrolling() {
+    var wrappers = document.querySelectorAll(".cse-table-wrap:not([tabindex]):not([role]):not([aria-label]):not([aria-labelledby])");
+    function update(wrapper) {
+      var overflow = wrapper.scrollWidth > wrapper.clientWidth + 1;
+      if (overflow) {
+        wrapper.setAttribute("tabindex", "0");
+        wrapper.setAttribute("role", "region");
+        wrapper.setAttribute("aria-label", "Scrollable table");
+      } else {
+        wrapper.removeAttribute("tabindex");
+        wrapper.removeAttribute("role");
+        wrapper.removeAttribute("aria-label");
+      }
+    }
+    if (!wrappers.length) return;
+    var observer = window.ResizeObserver ? new window.ResizeObserver(function (entries) {
+      entries.forEach(function (entry) { update(entry.target); });
+    }) : null;
+    Array.prototype.forEach.call(wrappers, function (wrapper) {
+      update(wrapper);
+      if (observer) observer.observe(wrapper);
+    });
+    if (!observer) window.addEventListener("resize", function () {
+      Array.prototype.forEach.call(wrappers, update);
+    });
+  }
+
   function init() {
     var registers = document.querySelectorAll("[data-cse-register]");
     Array.prototype.forEach.call(registers, updateCounts);
+    enableTableScrolling();
   }
 
   if (document.readyState === "loading") {

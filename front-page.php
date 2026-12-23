@@ -70,24 +70,19 @@ if ( ! $cse_can_manage ) {
 					<p>Everything the department office runs day to day</p>
 				</div>
 			</div>
-			<ul class="cse-list">
-				<?php foreach ( $cse_public_modules as $cse_module ) : ?>
+			<ul class="cse-module-grid">
+				<?php foreach ( $cse_public_modules as $cse_index => $cse_module ) : ?>
 					<?php $cse_module_url = cse_page_url_by_template( $cse_module[1] ); ?>
-					<li>
-						<div class="cse-list__row">
-							<div>
-								<p class="cse-list__title"><?php echo esc_html( $cse_module[0] ); ?></p>
-								<p class="cse-list__meta">
-									<?php echo esc_html( $cse_module[2] ); ?>
-									<?php if ( $cse_module[3] ) : ?>
-										&middot; Coordinator sign-in required
-									<?php endif; ?>
-								</p>
-							</div>
-							<?php if ( $cse_module_url ) : ?>
-								<a class="cse-card__link" href="<?php echo esc_url( $cse_module_url ); ?>" aria-label="<?php echo esc_attr( sprintf( 'Open %s', $cse_module[0] ) ); ?>">Open &rarr;</a>
-							<?php endif; ?>
+					<li class="cse-module-tile">
+						<div class="cse-module-tile__meta">
+							<span class="cse-module-tile__number" aria-hidden="true"><?php echo esc_html( sprintf( '%02d', $cse_index + 1 ) ); ?></span>
+							<span class="cse-module-tile__access"><?php echo esc_html( $cse_module[3] ? 'Coordinator access' : 'Public access' ); ?></span>
 						</div>
+						<h3><?php echo esc_html( $cse_module[0] ); ?></h3>
+						<p><?php echo esc_html( $cse_module[2] ); ?></p>
+						<?php if ( $cse_module_url ) : ?>
+							<a class="cse-card__link" href="<?php echo esc_url( $cse_module_url ); ?>" aria-label="<?php echo esc_attr( sprintf( 'Open %s', $cse_module[0] ) ); ?>">Open <span aria-hidden="true">&rarr;</span></a>
+						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>
 			</ul>
