@@ -41,6 +41,32 @@ Requires WordPress 6.3+ and PHP 7.4+.
   `(student_id, subject_id)`; timetable per `(year, section, day, period)`. Writes use
   `INSERT … ON DUPLICATE KEY UPDATE`, so re-saving a register overwrites the earlier entry.
 
+## Student details (Bangladesh)
+
+The **Students → Add Student** form is grouped into sections. Besides the academic fields it stores:
+
+| Section | Fields |
+| --- | --- |
+| Personal | Name in Bangla, gender, date of birth, blood group, nationality, mobile, email |
+| Family and guardian | Father, mother, guardian, relation, guardian mobile |
+| Address | Present address, permanent address, home district (the division is worked out from it) |
+| SSC / HSC or equivalent | Education board, passing year, GPA out of 5.00 |
+
+* Lists of the 8 divisions, 64 districts and education boards, and the definition of every field, are in
+  `inc/student-fields.php`.
+* Mobile numbers typed as `01711000000`, `+8801711-000000` or in Bangla digits are saved as
+  `+880 1711-000000`. Other numbers (landlines, abroad) are kept as typed.
+* Roll numbers are unique. A duplicate is refused with a message that names the existing student.
+* The directory search also matches the Bangla name, district and division.
+* Sample students are fictional: their phone numbers are masked and their profile shows a
+  **Sample record** badge. Sample students imported by an older version get the new details
+  automatically on upgrade; fields that were already saved, and real students, are not changed.
+
+## Payments
+
+**Record** adds the amount to what is already paid. Enter a minus amount to correct a mistake. An
+amount above the balance is refused.
+
 ## Security model
 
 * Every write is a `POST` to `admin-post.php` handled in `inc/handlers.php`.
@@ -59,8 +85,8 @@ Requires WordPress 6.3+ and PHP 7.4+.
   recent notices and a coordinator sign-in prompt) instead of bouncing to `wp-login.php`.
   The full dashboard behind it — aggregates, attendance watchlist and fee follow-ups — is
   only rendered for coordinators; the landing page does not load that data at all.
-* Student custom posts are excluded from WordPress search and the REST API; their single-profile
-  template also enforces the coordinator check as defense in depth.
+* Student custom posts are excluded from WordPress search, feeds, the XML sitemap, oEmbed and the
+  REST API; their single-profile template also enforces the coordinator check as defense in depth.
 
 ## File map
 
@@ -70,6 +96,7 @@ cse-student-management/
 ├── functions.php             Bootstrap, constants, includes
 ├── inc/
 │   ├── setup.php             Supports, assets, post types, meta boxes, activation
+│   ├── student-fields.php    Bangladeshi student fields, districts, boards, phone format
 │   ├── data.php              Tables, upserts, aggregate queries, content helpers
 │   ├── template-tags.php     Formatting + UI helpers (badges, progress, avatars, nav)
 │   ├── handlers.php          admin-post form handlers (nonce + capability gated)
@@ -94,6 +121,9 @@ cse-student-management/
 * **Branding** — the official City University Bangladesh logo is bundled at `assets/images/city-university-bangladesh.png`; the masthead and favicon use it. CityU red/charcoal accents and Sora/Manrope/IBM Plex Mono typography are in `assets/css/branding.css`.
 * **Fees** — values display in Bangladeshi taka (BDT, `৳`) using `cse_bdt()` in `inc/template-tags.php`.
 * **Colours** — base component tokens are in `assets/css/app.css`; CityU brand overrides are in `assets/css/branding.css`.
-* **Grading scale** — `cse_grade()` in `inc/template-tags.php`.
+* **Grading scale** — the UGC uniform scale (A+ 4.00 at 80% down to F below 40%) in `cse_grade_scale()`
+  in `inc/template-tags.php`. The profile GPA is weighted by subject credits.
+* **Working week** — Sunday to Thursday, in `cse_days()`. To add Saturday, use the
+  `cse_working_days` filter. Periods already saved on another day stay visible in the timetable.
 * **Period timings** — `cse_period_time()` in `inc/template-tags.php`.
 * **Default fee demand** — the 62,500 BDT row created for a manually added student is explicitly marked as sample data and must be verified against the official Accounts schedule. Its label is set in `cse_save_student_meta()` (`inc/setup.php`).

@@ -148,6 +148,13 @@ function cse_guard_sensitive_pages() {
 
 	$private_slugs    = array( 'students', 'attendance', 'marks', 'fees' );
 	$requires_manager = is_singular( 'cse_student' ) || is_page( $private_slugs );
+
+	// exclude_from_search only covers plain searches. A visitor can still ask
+	// for ?s=…&post_type=cse_student or the matching feed by hand.
+	if ( in_array( 'cse_student', (array) get_query_var( 'post_type' ), true ) ) {
+		$requires_manager = true;
+	}
+
 	if ( is_page() ) {
 		$template = get_page_template_slug( get_queried_object_id() );
 		$private_templates = array(
@@ -176,6 +183,24 @@ function cse_guard_sensitive_pages() {
 }
 add_action( 'template_redirect', 'cse_guard_sensitive_pages', 1 );
 
+/**
+ * Hide students from the public XML sitemap and oEmbed endpoint.
+ *
+ * Both publish the name of every "viewable" post, which would list the whole
+ * roll. Coordinators keep the normal view/preview links.
+ *
+ * @param bool         $is_viewable Whether the type is publicly viewable.
+ * @param WP_Post_Type $post_type   Post type object.
+ * @return bool
+ */
+function cse_hide_students_from_public( $is_viewable, $post_type ) {
+	if ( 'cse_student' === $post_type->name && ! cse_can_manage() ) {
+		return false;
+	}
+	return $is_viewable;
+}
+add_filter( 'is_post_type_viewable', 'cse_hide_students_from_public', 10, 2 );
+
 /* -------------------------------------------------------------------------
  * Meta boxes
  * ---------------------------------------------------------------------- */
@@ -186,12 +211,25 @@ add_action( 'template_redirect', 'cse_guard_sensitive_pages', 1 );
  * @param int    $post_id Post ID.
  * @param string $key     Meta key (also used as the field name).
  * @param string $label   Field label.
- * @param string $type    text|email|date|number|textarea|select|checkbox.
+ * @param string $type    text|email|tel|date|number|textarea|select|checkbox.
  * @param array  $options Options for a select field.
+ * @param array  $attrs   Extra attributes for an input (placeholder, min, max, step).
+ *                        `default` pre-fills a record that has never been saved.
  * @return void
  */
-function cse_meta_input( $post_id, $key, $label, $type = 'text', $options = array() ) {
+function cse_meta_input( $post_id, $key, $label, $type = 'text', $options = array(), $attrs = array() ) {
 	$value = get_post_meta( $post_id, $key, true );
+	if ( isset( $attrs['default'] ) && ! metadata_exists( 'post', $post_id, $key ) ) {
+		$value = $attrs['default'];
+	}
+	unset( $attrs['default'] );
+	if ( 'number' === $type && 0 === (int) $value ) {
+		$value = '';
+	}
+	$extra = '';
+	foreach ( $attrs as $attr => $attr_value ) {
+		$extra .= sprintf( ' %s="%s"', esc_attr( $attr ), esc_attr( (string) $attr_value ) );
+	}
 	$name  = esc_attr( $key );
 	$id    = esc_attr( $key );
 
@@ -212,7 +250,7 @@ function cse_meta_input( $post_id, $key, $label, $type = 'text', $options = arra
 		}
 		echo '</select>';
 	} elseif ( 'textarea' === $type ) {
-		echo '<textarea class="cse-input" id="' . $id . '" name="' . $name . '" rows="3">' . esc_textarea( (string) $value ) . '</textarea>';
+		echo '<textarea class="cse-input" id="' . $id . '" name="' . $name . '" rows="3"' . $extra . '>' . esc_textarea( (string) $value ) . '</textarea>';
 	} elseif ( 'checkbox' === $type ) {
 		printf(
 			'<label class="cse-check"><input type="checkbox" id="%s" name="%s" value="1"%s /> %s</label>',
@@ -223,11 +261,12 @@ function cse_meta_input( $post_id, $key, $label, $type = 'text', $options = arra
 		);
 	} else {
 		printf(
-			'<input class="cse-input" id="%s" name="%s" type="%s" value="%s" />',
+			'<input class="cse-input" id="%s" name="%s" type="%s" value="%s"%s />',
 			$id,
 			$name,
 			esc_attr( $type ),
-			esc_attr( (string) $value )
+			esc_attr( (string) $value ),
+			$extra // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 		);
 	}
 
@@ -265,12 +304,25 @@ function cse_render_student_meta_box( $post ) {
 		$semesters[ $i ] = 'Semester ' . $i;
 	}
 
-	echo '<p class="cse-muted" style="margin:0 0 14px;">The post title is the student name. Roll numbers must be unique.</p>';
-	echo '<div class="cse-form-grid">';
-	echo '<div>';
-	cse_meta_input( $post->ID, '_cse_roll_no', 'Roll number' );
-	cse_meta_input( $post->ID, '_cse_email', 'Email', 'email' );
-	cse_meta_input( $post->ID, '_cse_phone', 'Mobile', 'text' );
+	$this_year = (int) current_datetime()->format( 'Y' );
+	$year_attr = array( 'min' => 1950, 'max' => $this_year + 1 );
+	$gpa_attr  = array( 'min' => 1, 'max' => 5, 'step' => '0.01', 'placeholder' => 'out of 5.00' );
+	$phone     = array( 'placeholder' => '01XXX-XXXXXX' );
+	$boards    = cse_choice_options( cse_bd_education_boards(), 'Select board' );
+
+	$districts = array( '' => 'Select district' );
+	foreach ( cse_bd_divisions() as $division => $names ) {
+		foreach ( $names as $district ) {
+			$districts[ $district ] = $district . ' (' . $division . ')';
+		}
+	}
+	asort( $districts );
+	$districts = array( '' => 'Select district' ) + $districts;
+
+	echo '<p class="cse-muted" style="margin:0 0 14px;">Enter the student\'s full name in English as the title above. Roll numbers must be unique.</p>';
+
+	cse_meta_section_open( 'Personal' );
+	cse_meta_input( $post->ID, '_cse_name_bn', 'Name in Bangla', 'text', array(), array( 'placeholder' => 'বাংলায় নাম' ) );
 	cse_meta_input(
 		$post->ID,
 		'_cse_gender',
@@ -283,7 +335,14 @@ function cse_render_student_meta_box( $post ) {
 		)
 	);
 	cse_meta_input( $post->ID, '_cse_dob', 'Date of birth', 'date' );
-	echo '</div><div>';
+	cse_meta_input( $post->ID, '_cse_blood_group', 'Blood group', 'select', cse_choice_options( cse_blood_groups(), 'Not known' ) );
+	cse_meta_input( $post->ID, '_cse_nationality', 'Nationality', 'text', array(), array( 'default' => 'Bangladeshi' ) );
+	cse_meta_input( $post->ID, '_cse_phone', 'Mobile', 'tel', array(), $phone );
+	cse_meta_input( $post->ID, '_cse_email', 'Email', 'email' );
+	cse_meta_section_close();
+
+	cse_meta_section_open( 'Academic' );
+	cse_meta_input( $post->ID, '_cse_roll_no', 'Roll number' );
 	cse_meta_input( $post->ID, '_cse_year', 'Current year', 'select', $years );
 	cse_meta_input( $post->ID, '_cse_semester', 'Semester', 'select', $semesters );
 	cse_meta_input(
@@ -297,7 +356,7 @@ function cse_render_student_meta_box( $post ) {
 			'C' => 'Section C',
 		)
 	);
-	cse_meta_input( $post->ID, '_cse_admission_year', 'Admission year', 'number' );
+	cse_meta_input( $post->ID, '_cse_admission_year', 'Admission year', 'number', array(), $year_attr + array( 'default' => $this_year ) );
 	cse_meta_input(
 		$post->ID,
 		'_cse_status',
@@ -309,12 +368,76 @@ function cse_render_student_meta_box( $post ) {
 			'graduated' => 'Graduated',
 		)
 	);
-	echo '</div><div>';
+	cse_meta_section_close();
+
+	cse_meta_section_open( 'Family and guardian' );
+	cse_meta_input( $post->ID, '_cse_father_name', 'Father\'s name' );
+	cse_meta_input( $post->ID, '_cse_mother_name', 'Mother\'s name' );
 	cse_meta_input( $post->ID, '_cse_guardian_name', 'Guardian name' );
-	cse_meta_input( $post->ID, '_cse_guardian_phone', 'Guardian contact' );
-	cse_meta_input( $post->ID, '_cse_address', 'Address', 'textarea' );
-	echo '</div></div>';
+	cse_meta_input( $post->ID, '_cse_guardian_relation', 'Guardian relation', 'select', cse_choice_options( cse_guardian_relations(), 'Select relation' ) );
+	cse_meta_input( $post->ID, '_cse_guardian_phone', 'Guardian mobile', 'tel', array(), $phone );
+	cse_meta_section_close();
+
+	cse_meta_section_open( 'Address' );
+	cse_meta_input( $post->ID, '_cse_address', 'Present address', 'textarea' );
+	cse_meta_input( $post->ID, '_cse_permanent_address', 'Permanent address', 'textarea', array(), array( 'placeholder' => 'Village / road, upazila' ) );
+	cse_meta_input( $post->ID, '_cse_district', 'Home district', 'select', $districts );
+	cse_meta_section_close();
+
+	cse_meta_section_open( 'SSC / equivalent' );
+	cse_meta_input( $post->ID, '_cse_ssc_board', 'Board', 'select', $boards );
+	cse_meta_input( $post->ID, '_cse_ssc_year', 'Passing year', 'number', array(), $year_attr );
+	cse_meta_input( $post->ID, '_cse_ssc_gpa', 'GPA', 'number', array(), $gpa_attr );
+	cse_meta_section_close();
+
+	cse_meta_section_open( 'HSC / equivalent' );
+	cse_meta_input( $post->ID, '_cse_hsc_board', 'Board', 'select', $boards );
+	cse_meta_input( $post->ID, '_cse_hsc_year', 'Passing year', 'number', array(), $year_attr );
+	cse_meta_input( $post->ID, '_cse_hsc_gpa', 'GPA', 'number', array(), $gpa_attr );
+	cse_meta_section_close();
 }
+
+/**
+ * Turn a plain list into select options with an empty first choice.
+ *
+ * @param string[] $choices Values.
+ * @param string   $empty   Label for the empty choice.
+ * @return array<string,string>
+ */
+function cse_choice_options( $choices, $empty ) {
+	return array( '' => $empty ) + array_combine( $choices, $choices );
+}
+
+/**
+ * Open a titled group of meta fields.
+ *
+ * @param string $title Group title.
+ * @return void
+ */
+function cse_meta_section_open( $title ) {
+	printf( '<fieldset class="cse-fieldset"><legend>%s</legend><div class="cse-form-grid cse-form-grid--meta">', esc_html( $title ) );
+}
+
+/**
+ * Close a group opened by cse_meta_section_open().
+ *
+ * @return void
+ */
+function cse_meta_section_close() {
+	echo '</div></fieldset>';
+}
+
+/**
+ * Ask for the student name instead of a generic "Add title".
+ *
+ * @param string  $text Placeholder.
+ * @param WP_Post $post Current post.
+ * @return string
+ */
+function cse_student_title_placeholder( $text, $post ) {
+	return 'cse_student' === $post->post_type ? 'Student full name' : $text;
+}
+add_filter( 'enter_title_here', 'cse_student_title_placeholder', 10, 2 );
 
 /**
  * Subject meta box.
@@ -415,12 +538,9 @@ function cse_save_student_meta( $post_id ) {
 	}
 
 	$text_fields = array(
-		'_cse_roll_no',
-		'_cse_phone',
 		'_cse_gender',
 		'_cse_section',
 		'_cse_guardian_name',
-		'_cse_guardian_phone',
 		'_cse_address',
 		'_cse_status',
 	);
@@ -429,9 +549,25 @@ function cse_save_student_meta( $post_id ) {
 			update_post_meta( $post_id, $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
 		}
 	}
+	foreach ( array( '_cse_phone', '_cse_guardian_phone' ) as $key ) {
+		if ( isset( $_POST[ $key ] ) ) {
+			update_post_meta( $post_id, $key, cse_format_bd_phone( sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) ) );
+		}
+	}
+	foreach ( array_keys( cse_student_extra_fields() ) as $name ) {
+		if ( isset( $_POST[ '_cse_' . $name ] ) ) {
+			update_post_meta( $post_id, '_cse_' . $name, cse_sanitize_student_field( $name, wp_unslash( $_POST[ '_cse_' . $name ] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		}
+	}
 
 	if ( isset( $_POST['_cse_roll_no'] ) ) {
-		$roll = strtoupper( sanitize_text_field( wp_unslash( $_POST['_cse_roll_no'] ) ) );
+		$roll    = strtoupper( sanitize_text_field( wp_unslash( $_POST['_cse_roll_no'] ) ) );
+		$current = (string) get_post_meta( $post_id, '_cse_roll_no', true );
+		if ( '' !== $roll && cse_find_student_by_roll( $roll, $post_id ) ) {
+			// Keep the previous roll number and tell the coordinator why.
+			cse_flag_duplicate_roll( $roll );
+			$roll = $current;
+		}
 		if ( '' === $roll ) {
 			$roll = 'CSE' . (int) $post_id;
 		}
@@ -442,7 +578,7 @@ function cse_save_student_meta( $post_id ) {
 	}
 	if ( isset( $_POST['_cse_dob'] ) ) {
 		$dob = sanitize_text_field( wp_unslash( $_POST['_cse_dob'] ) );
-		if ( cse_is_valid_date( $dob ) ) {
+		if ( '' === $dob || cse_is_valid_date( $dob ) ) {
 			update_post_meta( $post_id, '_cse_dob', $dob );
 		}
 	}
@@ -461,12 +597,64 @@ function cse_save_student_meta( $post_id ) {
 			'[Sample] Current semester tuition — verify with Accounts',
 			62500,
 			0,
-			gmdate( 'Y-m-d', time() + 21 * DAY_IN_SECONDS )
+			cse_today( '+21 days' )
 		);
 		update_post_meta( $post_id, '_cse_fee_seeded', 1 );
 	}
 }
 add_action( 'save_post_cse_student', 'cse_save_student_meta' );
+
+/**
+ * Carry a rejected roll number over the redirect that follows a save.
+ *
+ * @param string $roll Rejected roll number.
+ * @return void
+ */
+function cse_flag_duplicate_roll( $roll ) {
+	add_filter(
+		'redirect_post_location',
+		function ( $location ) use ( $roll ) {
+			return add_query_arg( 'cse_duplicate_roll', rawurlencode( $roll ), $location );
+		}
+	);
+}
+
+/**
+ * Explain on the edit screen why a roll number was not saved.
+ *
+ * @return void
+ */
+function cse_duplicate_roll_notice() {
+	$screen = get_current_screen();
+	$roll   = cse_query_arg( 'cse_duplicate_roll' );
+	if ( ! $screen || 'cse_student' !== $screen->post_type || '' === $roll ) {
+		return;
+	}
+
+	$owner = cse_find_student_by_roll( $roll, isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	printf(
+		'<div class="notice notice-error"><p>%s</p></div>',
+		esc_html(
+			sprintf(
+				'Roll number %1$s already belongs to %2$s, so it was not used. Everything else was saved. Enter a different roll number and update the record.',
+				$roll,
+				$owner ? get_the_title( $owner ) : 'another student'
+			)
+		)
+	);
+}
+add_action( 'admin_notices', 'cse_duplicate_roll_notice' );
+
+/**
+ * Drop the one-off duplicate notice from the address bar after it is shown.
+ *
+ * @param string[] $args Removable query arguments.
+ * @return string[]
+ */
+function cse_removable_query_args( $args ) {
+	return array_merge( $args, array( 'cse_duplicate_roll', 'cse_flash' ) );
+}
+add_filter( 'removable_query_args', 'cse_removable_query_args' );
 
 /**
  * Save subject meta.
@@ -551,6 +739,7 @@ function cse_student_columns( $columns ) {
 	}
 	$new['cse_year']       = 'Year';
 	$new['cse_section']    = 'Section';
+	$new['cse_district']   = 'Home district';
 	$new['cse_attendance'] = 'Attendance';
 	$new['cse_status_col'] = 'Status';
 	return $new;
@@ -580,6 +769,10 @@ function cse_student_column_content( $column, $post_id ) {
 			break;
 		case 'cse_section':
 			echo esc_html( (string) ( get_post_meta( $id, '_cse_section', true ) ? get_post_meta( $id, '_cse_section', true ) : 'A' ) );
+			break;
+		case 'cse_district':
+			$district = (string) get_post_meta( $id, '_cse_district', true );
+			echo esc_html( '' !== $district ? $district : '—' );
 			break;
 		case 'cse_attendance':
 			$pct = isset( $map[ $id ] ) ? $map[ $id ]['pct'] : null;
@@ -668,13 +861,14 @@ function cse_flush_rewrites() {
 add_action( 'init', 'cse_flush_rewrites', 99 );
 
 /**
- * Re-run install steps when the theme version changes.
+ * Re-run install steps when the data version changes.
  */
 function cse_maybe_upgrade() {
 	if ( get_option( 'cse_db_version' ) !== CSE_DB_VERSION ) {
 		cse_install_tables();
 		cse_register_caps();
 		cse_ensure_pages();
+		cse_demo_fill_missing_details();
 		update_option( 'cse_db_version', CSE_DB_VERSION );
 	}
 }

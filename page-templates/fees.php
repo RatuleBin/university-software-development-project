@@ -76,7 +76,7 @@ $cse_filters = array(
 	<div class="cse-card__head">
 		<div>
 			<h2>Invoices</h2>
-			<p><?php echo $cse_can_manage ? 'Update the paid amount to record a payment or clear a due' : 'Read-only view of the department ledger'; ?></p>
+			<p><?php echo $cse_can_manage ? 'Enter the amount received now; it is added to what is already paid. Use a minus amount to correct a mistake.' : 'Read-only view of the department ledger'; ?></p>
 		</div>
 	</div>
 
@@ -136,7 +136,7 @@ $cse_filters = array(
 									<form class="cse-inline-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 										<?php cse_form_fields( 'cse_record_fee', 'cse_record_fee' ); ?>
 										<input type="hidden" name="fee_id" value="<?php echo esc_attr( (string) $cse_row['id'] ); ?>" />
-										<input class="cse-input cse-input--sm cse-input--num" type="number" min="0" max="<?php echo esc_attr( (string) $cse_row['amount'] ); ?>" step="500" name="paid" value="<?php echo esc_attr( (string) ( $cse_balance > 0 ? $cse_balance : $cse_row['amount'] ) ); ?>" />
+										<input class="cse-input cse-input--sm cse-input--num" type="number" min="<?php echo esc_attr( (string) -$cse_row['paid'] ); ?>" max="<?php echo esc_attr( (string) $cse_balance ); ?>" step="1" name="paid" value="<?php echo esc_attr( $cse_balance > 0 ? (string) $cse_balance : '' ); ?>" required aria-label="<?php echo esc_attr( sprintf( 'Amount received from %s in taka', $cse_row['student_name'] ) ); ?>" />
 										<button type="submit" class="cse-btn cse-btn--primary cse-btn--sm">Record</button>
 									</form>
 								</td>

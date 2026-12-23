@@ -170,11 +170,13 @@ $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 	</div>
 </div>
 
+<?php cse_the_flash(); ?>
+
 <?php if ( $cse_data['attendance']['low_count'] > 0 ) : ?>
 	<div class="cse-alert">
 		<span>
 			<strong><?php echo esc_html( number_format_i18n( $cse_data['attendance']['low_count'] ) ); ?> student(s)</strong>
-			are below the 75% attendance requirement. Parent intimation letters can be generated from the attendance register.
+			are below the 75% attendance requirement. The shortage list is on the attendance register.
 		</span>
 	</div>
 <?php endif; ?>
@@ -211,7 +213,7 @@ $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 
 	<div class="cse-stat">
 		<div class="cse-stat__top">
-			<p class="cse-stat__label">Avg. internal score</p>
+			<p class="cse-stat__label">Avg. total score</p>
 			<span class="cse-stat__icon cse-badge--violet">&#128202;</span>
 		</div>
 		<p class="cse-stat__value"><?php echo esc_html( $cse_data['scores']['avg'] . '%' ); ?></p>
@@ -317,7 +319,7 @@ $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 		<div class="cse-card">
 			<div class="cse-card__head">
 				<div>
-					<h2>Today &middot; <?php echo esc_html( $cse_data['focus_day'] ); ?></h2>
+					<h2><?php echo esc_html( ( $cse_data['focus_today'] ? 'Today' : 'Next class day' ) . ' · ' . $cse_data['focus_day'] ); ?></h2>
 					<p><?php echo esc_html( cse_year_label( $cse_data['focus_year'] ) . ' — Section ' . $cse_data['focus_section'] . ' (your class)' ); ?></p>
 				</div>
 				<?php if ( $cse_timetable_url ) : ?>
@@ -335,7 +337,7 @@ $cse_notices_url    = cse_page_url_by_template( 'page-templates/notices.php' );
 						<li>
 							<div class="cse-list__row">
 								<div class="cse-person">
-									<span class="cse-slot__code" style="display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#eef2ff;">P<?php echo esc_html( (string) $cse_slot['period'] ); ?></span>
+									<span class="cse-slot__code" style="display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--cse-indigo-50);">P<?php echo esc_html( (string) $cse_slot['period'] ); ?></span>
 									<div>
 										<p class="cse-list__title"><?php echo esc_html( $cse_slot['subject_name'] ? $cse_slot['subject_name'] : 'Free period' ); ?></p>
 										<p class="cse-list__meta"><?php echo esc_html( ( $cse_slot['faculty'] ? $cse_slot['faculty'] : 'Faculty not assigned' ) . ' · ' . ( $cse_slot['room'] ? $cse_slot['room'] : 'Room TBA' ) ); ?></p>
