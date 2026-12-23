@@ -1,5 +1,12 @@
 # City University Bangladesh — CSE Portal
 
+## Standalone C edition
+
+The [standalone portal](standalone/README.md) uses C and SQLite for the application
+and reuses the theme's CSS and logo. The WordPress theme below remains available
+as the original edition; neither edition depends on the other at runtime.
+
+
 A self-contained WordPress theme for the City University Bangladesh Computer Science & Engineering
 student and academic management portal. It uses the official university logo and Bangladesh taka
 for fee records, with no plugins, build step or external application services.
