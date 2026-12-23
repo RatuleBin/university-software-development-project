@@ -250,42 +250,41 @@ function cse_import_demo_data() {
 	}
 
 	/* ---------------------------------------------------------- students */
-	$names = array_keys( cse_demo_student_names() );
+	// Keep the historical name map above for backfilling existing demo profiles.
+	$roster = array(
+		'Mohammad Rahman'   => 'মোহাম্মদ রহমান',
+		'Tanvir Ahmed'      => 'তানভীর আহমেদ',
+		'Nusrat Jahan'      => 'নুসরাত জাহান',
+		'Sadia Islam'       => 'সাদিয়া ইসলাম',
+		'Arif Hossain'      => 'আরিফ হোসেন',
+		'Mehedi Hasan'      => 'মেহেদী হাসান',
+		'Farhana Akter'     => 'ফারহানা আক্তার',
+		'Sakib Mahmud'      => 'সাকিব মাহমুদ',
+		'Tasnim Chowdhury'  => 'তাসনিম চৌধুরী',
+		'Fahim Abdullah'    => 'ফাহিম আব্দুল্লাহ',
+	);
+	$names = array_keys( $roster );
 
 	$female_names = array(
 		'Nusrat Jahan',
 		'Sadia Islam',
-		'Farzana Akter',
-		'Tanjila Sultana',
-		'Samia Haque',
+		'Farhana Akter',
 		'Tasnim Chowdhury',
-		'Nabila Islam',
-		'Jannatul Ferdous',
-		'Sharmeen Akter',
-		'Fariha Tasnim',
-		'Mim Akter',
-		'Sumaiya Sarker',
-		'Sadia Rahman',
-		'Maliha Ahmed',
-		'Anika Sultana',
-		'Ishrat Jahan',
-		'Rumana Akter',
-		'Nafisa Rahman',
 	);
 
 	$cohorts = array(
-		array( 1, 'A', 2026, 'CUB-CSE-26-', 1, 8 ),
-		array( 2, 'A', 2025, 'CUB-CSE-25-', 1, 8 ),
-		array( 3, 'A', 2024, 'CUB-CSE-24-', 1, 8 ),
-		array( 3, 'B', 2024, 'CUB-CSE-24B-', 101, 6 ),
-		array( 4, 'A', 2023, 'CUB-CSE-23-', 1, 6 ),
+		array( 1, 'A', 2026, 'CUB-CSE-26-', 1, 2 ),
+		array( 2, 'A', 2025, 'CUB-CSE-25-', 1, 2 ),
+		array( 3, 'A', 2024, 'CUB-CSE-24-', 1, 2 ),
+		array( 3, 'B', 2024, 'CUB-CSE-24B-', 101, 2 ),
+		array( 4, 'A', 2023, 'CUB-CSE-23-', 1, 2 ),
 	);
 
 	$areas = array( 'Uttara', 'Dhanmondi', 'Mirpur', 'Mohammadpur', 'Savar', 'Ashulia' );
 
 	$student_ids = array();
 	$name_index  = 0;
-	$weak_indexes = array( 4, 11, 19 );
+	$weak_indexes = array( 4, 7, 9 );
 
 	foreach ( $cohorts as $cohort ) {
 		list( $year, $section, $admission, $prefix, $start, $count ) = $cohort;
@@ -294,6 +293,7 @@ function cse_import_demo_data() {
 			$name    = isset( $names[ $name_index ] ) ? $names[ $name_index ] : 'Student ' . ( $name_index + 1 );
 			$weak    = in_array( $name_index, $weak_indexes, true );
 			$details = cse_demo_student_details( $name_index, $admission );
+			$details['name_bn'] = isset( $roster[ $name ] ) ? $roster[ $name ] : '';
 			$name_index++;
 
 			$parts  = explode( ' ', $name );

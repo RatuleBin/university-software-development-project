@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CSE_THEME_VERSION', '1.2.0' );
+define( 'CSE_THEME_VERSION', '1.2.1' );
 define( 'CSE_DB_VERSION', '1.1.0' );
 define( 'CSE_THEME_DIR', get_template_directory() );
 define( 'CSE_THEME_URI', get_template_directory_uri() );

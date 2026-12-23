@@ -26,7 +26,7 @@ It keeps the same data model, features and visual language as the original Next.
    * grants the `cse_manage_department` capability to administrators and editors;
    * creates the pages **Students**, **Attendance**, **Marks & Results**, **Timetable**,
      **Notice Board**, **Fees** and assigns their page templates.
-4. Go to **CityU Portal** in wp-admin and click **Import demo dataset** to load 36 clearly marked sample students,
+4. Go to **CityU Portal** in wp-admin and click **Import demo dataset** to load 10 clearly marked sample students,
    14 subjects, attendance for 12 working days, marks, fee demands, a timetable and 5 notices.
 
 Requires WordPress 6.3+ and PHP 7.4+.

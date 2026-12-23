@@ -154,3 +154,63 @@ body.cse-body { font-family: var(--cse-font); letter-spacing: -.008em; text-rend
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Portal polish: consistent hierarchy, keyboard navigation and small screens. */
+.cse-body :focus-visible {
+  outline: 2px solid #a91019;
+  outline-offset: 2px;
+}
+.cse-skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100000;
+  transform: translateY(-200%);
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: #a91019;
+  font-weight: 700;
+}
+.cse-skip-link:focus { transform: none; }
+.cse-body #cse-content { scroll-margin-top: 125px; }
+.cse-nav__link.is-active { box-shadow: inset 0 -2px 0 #c8102e; }
+.cse-page-head--portal {
+  position: relative;
+  isolation: isolate;
+  gap: 18px;
+  padding: clamp(20px, 4vw, 44px);
+  border: 1px solid #ecd5d8;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 90% 0%, #fce3e6, transparent 65%), #fff;
+}
+.cse-page-head--portal h1 { font-size: clamp(1.85rem, 5vw, 3rem); }
+.cse-page-head--portal p:not(.cse-eyebrow) { max-width: 62ch; }
+.cse-page-head .cse-eyebrow { color: #a91019; }
+.cse-card__head > *, .cse-list__row > * { min-width: 0; }
+.cse-list__title, .cse-list__meta, .cse-table td { overflow-wrap: anywhere; }
+.cse-list__row .cse-card__link { flex-shrink: 0; }
+.cse-attendance-export {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  border-bottom: 1px solid var(--cse-slate-200);
+}
+.cse-attendance-export p { margin: 0; color: var(--cse-slate-600); font-size: .875rem; }
+@media (max-width: 700px) {
+  .cse-nav { scrollbar-width: thin; scrollbar-color: #c8a4a8 transparent; }
+  .cse-nav::-webkit-scrollbar { display: block; height: 4px; }
+  .cse-nav::-webkit-scrollbar-thumb { background: #c8a4a8; border-radius: 8px; }
+  .cse-nav__link { min-height: 42px; display: inline-flex; align-items: center; }
+  .cse-page-head--portal .cse-page-head__actions { gap: 8px; }
+  .cse-body #cse-content { scroll-margin-top: 160px; }
+}
+@media (max-width: 450px) {
+  .cse-topbar { position: relative; }
+  .cse-body #cse-content { scroll-margin-top: 52px; }
+  .cse-topbar__actions .cse-btn { white-space: normal; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cse-btn:active { transform: none; }
+}
