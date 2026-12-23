@@ -11,6 +11,132 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
+$cse_can_manage   = cse_can_manage();
+$cse_notices_url  = cse_page_url_by_template( 'page-templates/notices.php' );
+
+/*
+ * Public landing page.
+ *
+ * The front page must be reachable without signing in (see
+ * cse_guard_sensitive_pages() in inc/setup.php), otherwise opening the
+ * site URL always bounces visitors to wp-login.php. Anonymous and
+ * non-coordinator visitors therefore get this page — a short tour of the
+ * portal, the public notice board and a coordinator sign-in prompt —
+ * instead of the dashboard. cse_get_dashboard() is not called here at
+ * all, so student names, attendance watchlists and fee dues are never
+ * loaded, let alone printed, for public visitors.
+ */
+if ( ! $cse_can_manage ) {
+	$cse_public_notices = array_slice( cse_get_notices(), 0, 4 );
+
+	$cse_public_modules = array(
+		array( 'Student Directory', 'page-templates/students.php', 'Class-wise student rolls and individual profiles.', true ),
+		array( 'Attendance Register', 'page-templates/attendance.php', 'Daily register and the 75% attendance requirement.', true ),
+		array( 'Marks & Results', 'page-templates/marks.php', 'Subject-wise internal and external marks.', true ),
+		array( 'Timetable', 'page-templates/timetable.php', 'Weekly period grid for each class.', false ),
+		array( 'Notice Board', 'page-templates/notices.php', 'Circulars published by the department office.', false ),
+		array( 'Fee Ledger', 'page-templates/fees.php', 'Term-wise fee demand, collections and outstanding balances.', true ),
+	);
+	?>
+
+<div class="cse-page-head">
+	<div>
+		<p class="cse-eyebrow">City University Bangladesh · CSE</p>
+		<h1>CSE Student Portal</h1>
+		<p>Computer Science &amp; Engineering &middot; <?php echo esc_html( date_i18n( 'j M Y' ) ); ?></p>
+		<p>Manage students, attendance, marks, timetable, notices and fees for the department from one place.</p>
+	</div>
+	<div class="cse-page-head__actions">
+		<?php if ( $cse_notices_url ) : ?>
+			<a class="cse-btn cse-btn--ghost" href="<?php echo esc_url( $cse_notices_url ); ?>">Notice Board</a>
+		<?php endif; ?>
+		<a class="cse-btn cse-btn--primary" href="<?php echo esc_url( wp_login_url( home_url( '/' ) ) ); ?>">Coordinator login</a>
+	</div>
+</div>
+
+<div class="cse-alert cse-alert--emerald">
+	<span>
+		<strong>You are viewing the public page.</strong>
+		Student records, marks and fee details are only shown after a coordinator signs in &mdash; sign in above to open the full department dashboard.
+	</span>
+</div>
+
+<div class="cse-grid cse-grid--2 cse-grid--sidebar">
+	<div class="cse-stack">
+		<div class="cse-card">
+			<div class="cse-card__head">
+				<div>
+					<h2>Portal modules</h2>
+					<p>Everything the department office runs day to day</p>
+				</div>
+			</div>
+			<ul class="cse-list">
+				<?php foreach ( $cse_public_modules as $cse_module ) : ?>
+					<?php $cse_module_url = cse_page_url_by_template( $cse_module[1] ); ?>
+					<li>
+						<div class="cse-list__row">
+							<div>
+								<p class="cse-list__title"><?php echo esc_html( $cse_module[0] ); ?></p>
+								<p class="cse-list__meta">
+									<?php echo esc_html( $cse_module[2] ); ?>
+									<?php if ( $cse_module[3] ) : ?>
+										&middot; Coordinator sign-in required
+									<?php endif; ?>
+								</p>
+							</div>
+							<?php if ( $cse_module_url ) : ?>
+								<a class="cse-card__link" href="<?php echo esc_url( $cse_module_url ); ?>">Open &rarr;</a>
+							<?php endif; ?>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</div>
+	</div>
+
+	<div class="cse-stack">
+		<div class="cse-card">
+			<div class="cse-card__head">
+				<div>
+					<h2>Recent notices</h2>
+					<p>Latest from the department office</p>
+				</div>
+				<?php if ( $cse_notices_url ) : ?>
+					<a class="cse-card__link" href="<?php echo esc_url( $cse_notices_url ); ?>">All &rarr;</a>
+				<?php endif; ?>
+			</div>
+			<?php if ( empty( $cse_public_notices ) ) : ?>
+				<div class="cse-empty">
+					<p>No notices yet</p>
+					<p>Department circulars will appear here once published.</p>
+				</div>
+			<?php else : ?>
+				<ul class="cse-list">
+					<?php foreach ( $cse_public_notices as $cse_notice ) : ?>
+						<li>
+							<p class="cse-list__title"><?php echo esc_html( $cse_notice['title'] ); ?></p>
+							<p class="cse-list__meta"><?php echo esc_html( $cse_notice['audience'] . ' · ' . wp_date( 'j M Y', (int) $cse_notice['date'] ) ); ?></p>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+		</div>
+
+		<div class="cse-card">
+			<div class="cse-signin">
+				<h2>Coordinator access</h2>
+				<p>Sign in with a coordinator account to view the dashboard, student directory, attendance register, marks and fee ledger.</p>
+				<a class="cse-btn cse-btn--primary" href="<?php echo esc_url( wp_login_url( home_url( '/' ) ) ); ?>">Sign in</a>
+			</div>
+		</div>
+	</div>
+</div>
+
+	<?php
+	get_footer();
+	return;
+}
+
 $cse_data = cse_get_dashboard();
 
 $cse_year_max = 1;

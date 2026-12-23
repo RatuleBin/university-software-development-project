@@ -52,9 +52,13 @@ Requires WordPress 6.3+ and PHP 7.4+.
 * Custom SQL goes through `$wpdb->prepare()`; aggregate queries use the prepared table names from
   `cse_table()`.
 * Meta box saves check the nonce, `DOING_AUTOSAVE` and `current_user_can( 'edit_post', $id )`.
-* The dashboard, student directory/profile, attendance, marks and fee-ledger routes require a
+* The student directory/profile, attendance, marks and fee-ledger routes require a
   coordinator capability. Anonymous visitors are redirected to sign in; authenticated users without
   that capability receive HTTP 403. These screens are marked non-cacheable before access checks.
+* The front page is public: opening the site URL shows a landing page (portal modules,
+  recent notices and a coordinator sign-in prompt) instead of bouncing to `wp-login.php`.
+  The full dashboard behind it — aggregates, attendance watchlist and fee follow-ups — is
+  only rendered for coordinators; the landing page does not load that data at all.
 * Student custom posts are excluded from WordPress search and the REST API; their single-profile
   template also enforces the coordinator check as defense in depth.
 

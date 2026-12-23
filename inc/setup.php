@@ -128,8 +128,16 @@ function cse_register_post_types() {
 add_action( 'init', 'cse_register_post_types' );
 
 /**
- * Keep student records, grades, attendance, fees and aggregate dashboards private.
+ * Keep student records, grades, attendance and fees private.
  * Public read-only rendering still disclosed personal and financial records.
+ *
+ * The front page is deliberately NOT guarded: opening the site URL must
+ * show the public landing page in front-page.php, not bounce every
+ * visitor to wp-login.php. That template only renders the dashboard
+ * (watchlist, fee follow-ups, aggregates) for coordinators and shows a
+ * sign-in prompt plus public notices to everyone else, so no personal
+ * or financial data is exposed there. The record-level screens below
+ * still require a coordinator and redirect anonymous visitors to sign in.
  *
  * @return void
  */
@@ -138,8 +146,8 @@ function cse_guard_sensitive_pages() {
 		return;
 	}
 
-	$private_slugs = array( 'students', 'attendance', 'marks', 'fees' );
-	$requires_manager = is_front_page() || is_singular( 'cse_student' ) || is_page( $private_slugs );
+	$private_slugs    = array( 'students', 'attendance', 'marks', 'fees' );
+	$requires_manager = is_singular( 'cse_student' ) || is_page( $private_slugs );
 	if ( is_page() ) {
 		$template = get_page_template_slug( get_queried_object_id() );
 		$private_templates = array(
