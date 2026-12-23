@@ -26,17 +26,20 @@ foreach ( $cse_subjects as $cse_subject ) {
 ksort( $cse_by_semester );
 ?>
 
-<div class="cse-page-head">
-	<div>
-		<p class="cse-eyebrow">Department</p>
-		<h1>Marks &amp; Results</h1>
-		<p>Internal and external assessment scores for every CSE subject.</p>
+<?php $cse_show_entry = $cse_entry && $cse_entry['subject']; ?>
+<?php if ( ! $cse_show_entry ) : ?>
+	<div class="cse-page-head">
+		<div>
+			<p class="cse-eyebrow">Department</p>
+			<h1>Marks &amp; Results</h1>
+			<p>Internal and external assessment scores for every CSE subject.</p>
+		</div>
 	</div>
-</div>
+<?php endif; ?>
 
 <?php cse_the_flash(); ?>
 
-<?php if ( $cse_entry && $cse_entry['subject'] ) : ?>
+<?php if ( $cse_show_entry ) : ?>
 	<?php
 	$cse_subject = $cse_entry['subject'];
 	$cse_totals  = array();
@@ -123,7 +126,7 @@ ksort( $cse_by_semester );
 									</td>
 									<td><?php echo esc_html( $cse_row['section'] ); ?></td>
 									<td>
-										<input type="hidden" name="student_id" value="<?php echo esc_attr( (string) $cse_row['id'] ); ?>" />
+										<input type="hidden" name="student_id[]" value="<?php echo esc_attr( (string) $cse_row['id'] ); ?>" />
 										<input class="cse-input cse-input--num" type="number" min="0" max="40" name="internal_<?php echo esc_attr( (string) $cse_row['id'] ); ?>" value="<?php echo esc_attr( null === $cse_row['internal'] ? '' : (string) $cse_row['internal'] ); ?>" placeholder="0" />
 									</td>
 									<td>
@@ -249,7 +252,7 @@ ksort( $cse_by_semester );
 							<?php cse_form_fields( 'cse_add_subject', 'cse_add_subject' ); ?>
 							<div>
 								<label class="cse-label" for="cse-code">Course code *</label>
-								<input class="cse-input" id="cse-code" name="code" required placeholder="e.g. CS307" />
+								<input class="cse-input" id="cse-code" name="code" required placeholder="e.g. CSE306" />
 							</div>
 							<div>
 								<label class="cse-label" for="cse-name">Subject name *</label>
@@ -271,7 +274,7 @@ ksort( $cse_by_semester );
 							</div>
 							<div>
 								<label class="cse-label" for="cse-faculty">Faculty</label>
-								<input class="cse-input" id="cse-faculty" name="faculty" placeholder="Dr. A. Kulkarni" />
+								<input class="cse-input" id="cse-faculty" name="faculty" placeholder="e.g. Dr. Farzana Rahman" />
 							</div>
 							<button type="submit" class="cse-btn cse-btn--primary cse-btn--block">Add subject</button>
 						</form>
@@ -282,28 +285,17 @@ ksort( $cse_by_semester );
 					<div class="cse-card__head">
 						<div>
 							<h2>Grading scale</h2>
-							<p>As per the autonomous scheme</p>
+							<p>UGC uniform grading, grade points out of 4.00</p>
 						</div>
 					</div>
 					<ul class="cse-list">
-						<?php
-						$cse_scale = array(
-							array( '90 – 100', 'O', 10, 'emerald' ),
-							array( '80 – 89', 'A+', 9, 'emerald' ),
-							array( '70 – 79', 'A', 8, 'sky' ),
-							array( '60 – 69', 'B+', 7, 'sky' ),
-							array( '50 – 59', 'B', 6, 'amber' ),
-							array( '40 – 49', 'C', 5, 'amber' ),
-							array( 'Below 40', 'F', 0, 'rose' ),
-						);
-						foreach ( $cse_scale as $cse_row ) :
-							?>
+						<?php foreach ( cse_grade_scale() as $cse_step ) : ?>
 							<li>
 								<div class="cse-list__row">
-									<span class="cse-muted"><?php echo esc_html( $cse_row[0] ); ?></span>
+									<span class="cse-muted"><?php echo esc_html( $cse_step['range'] ); ?></span>
 									<span class="cse-inline-actions">
-										<?php cse_badge( $cse_row[1], $cse_row[3] ); ?>
-										<span class="cse-muted"><?php echo esc_html( $cse_row[2] . ' pts' ); ?></span>
+										<?php cse_badge( $cse_step['grade'], $cse_step['tone'] ); ?>
+										<span class="cse-muted"><?php echo esc_html( number_format( $cse_step['points'], 2 ) ); ?></span>
 									</span>
 								</div>
 							</li>

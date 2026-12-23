@@ -31,16 +31,19 @@ function cse_admin_menu() {
 add_action( 'admin_menu', 'cse_admin_menu' );
 
 /**
- * Load the shared stylesheet on the department screens.
+ * Load the shared stylesheets on the department screens and record editors.
  *
  * @param string $hook Current admin page hook.
  * @return void
  */
 function cse_admin_assets( $hook ) {
-	if ( false === strpos( (string) $hook, 'cse-office' ) ) {
+	$screen  = get_current_screen();
+	$is_edit = $screen && 'post' === $screen->base && in_array( $screen->post_type, array( 'cse_student', 'cse_subject', 'cse_notice' ), true );
+	if ( ! $is_edit && false === strpos( (string) $hook, 'cse-office' ) ) {
 		return;
 	}
 	wp_enqueue_style( 'cse-app-admin', CSE_THEME_URI . '/assets/css/app.css', array(), CSE_THEME_VERSION );
+	wp_enqueue_style( 'cse-branding-admin', CSE_THEME_URI . '/assets/css/branding.css', array( 'cse-app-admin' ), CSE_THEME_VERSION );
 }
 add_action( 'admin_enqueue_scripts', 'cse_admin_assets' );
 
@@ -80,7 +83,7 @@ function cse_admin_dashboard_page() {
 				<div class="cse-card__head">
 					<div>
 						<h2>Load demo data</h2>
-						<p>Creates 24 students, 12 subjects, attendance, marks, fees, a timetable and notices.</p>
+						<p>Creates 36 sample students with Bangladeshi details, 14 subjects, attendance, marks, fees, a timetable and notices.</p>
 					</div>
 				</div>
 				<div class="cse-card__body">
@@ -104,7 +107,7 @@ function cse_admin_dashboard_page() {
 				<p class="cse-stat__hint"><?php echo esc_html( number_format_i18n( $data['attendance']['held'] ) . ' sessions recorded' ); ?></p>
 			</div>
 			<div class="cse-stat">
-				<div class="cse-stat__top"><p class="cse-stat__label">Avg. internal score</p><span class="cse-stat__icon cse-badge--violet">&#128202;</span></div>
+				<div class="cse-stat__top"><p class="cse-stat__label">Avg. total score</p><span class="cse-stat__icon cse-badge--violet">&#128202;</span></div>
 				<p class="cse-stat__value"><?php echo esc_html( $data['scores']['avg'] . '%' ); ?></p>
 				<p class="cse-stat__hint"><?php echo esc_html( 'Highest aggregate ' . $data['scores']['highest'] . '/100' ); ?></p>
 			</div>
@@ -178,7 +181,7 @@ function cse_admin_dashboard_page() {
 			</div>
 		</div>
 
-		<div class="cse-grid cse-grid--2 cse-grid--sidebar">
+		<div class="cse-grid cse-grid--2 cse-grid--sidebar" style="margin-top:20px;">
 			<div class="cse-card">
 				<div class="cse-card__head">
 					<div>
@@ -235,7 +238,7 @@ function cse_admin_attendance_page() {
 		wp_die( esc_html__( 'You do not have permission to view this page.', 'cse-dept' ) );
 	}
 
-	$date    = cse_query_date( 'date', gmdate( 'Y-m-d' ) );
+	$date    = cse_query_date( 'date', cse_today() );
 	$year    = cse_query_year( 'year', 3 );
 	$section = cse_query_arg( 'section', 'A' );
 	$cohorts = cse_get_cohorts();
@@ -325,7 +328,7 @@ function cse_admin_attendance_page() {
 										<td class="cse-cell-strong"><?php echo esc_html( $student['roll_no'] ); ?></td>
 										<td><?php echo esc_html( $student['name'] ); ?></td>
 										<td>
-											<input type="hidden" name="student_id" value="<?php echo esc_attr( (string) $student['id'] ); ?>" />
+											<input type="hidden" name="student_id[]" value="<?php echo esc_attr( (string) $student['id'] ); ?>" />
 											<div class="cse-seg-group">
 												<?php foreach ( array( 'present' => 'Present', 'late' => 'Late', 'absent' => 'Absent' ) as $value => $label ) : ?>
 													<label class="cse-seg">
@@ -440,7 +443,7 @@ function cse_admin_marks_page() {
 											</td>
 											<td><?php echo esc_html( $row['section'] ); ?></td>
 											<td>
-												<input type="hidden" name="student_id" value="<?php echo esc_attr( (string) $row['id'] ); ?>" />
+												<input type="hidden" name="student_id[]" value="<?php echo esc_attr( (string) $row['id'] ); ?>" />
 												<input class="cse-input cse-input--num" type="number" min="0" max="40" name="internal_<?php echo esc_attr( (string) $row['id'] ); ?>" value="<?php echo esc_attr( null === $row['internal'] ? '' : (string) $row['internal'] ); ?>" placeholder="0" />
 											</td>
 											<td>
@@ -528,7 +531,7 @@ function cse_admin_fees_page() {
 			<div class="cse-card__head">
 				<div>
 					<h2>Invoices</h2>
-					<p>Update the paid amount to record a payment or clear a due</p>
+					<p>Enter the amount received now; it is added to what is already paid. Use a minus amount to correct a mistake.</p>
 				</div>
 			</div>
 
@@ -555,11 +558,13 @@ function cse_admin_fees_page() {
 						</thead>
 						<tbody>
 							<?php
+							$shown = 0;
 							foreach ( $ledger['rows'] as $row ) :
 								$row_status = cse_fee_status( $row['amount'], $row['paid'] );
 								if ( '' !== $status && $row_status !== $status ) {
 									continue;
 								}
+								$shown++;
 								$balance = $row['amount'] - $row['paid'];
 								$label   = cse_fee_status_label( $row_status );
 								?>
@@ -579,12 +584,15 @@ function cse_admin_fees_page() {
 										<form class="cse-inline-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 											<?php cse_form_fields( 'cse_record_fee', 'cse_record_fee', admin_url( 'admin.php?page=cse-office-fees' . ( '' !== $status ? '&status=' . $status : '' ) ) ); ?>
 											<input type="hidden" name="fee_id" value="<?php echo esc_attr( (string) $row['id'] ); ?>" />
-											<input class="cse-input cse-input--sm cse-input--num" type="number" min="0" max="<?php echo esc_attr( (string) $row['amount'] ); ?>" step="500" name="paid" value="<?php echo esc_attr( (string) ( $balance > 0 ? $balance : $row['amount'] ) ); ?>" />
+											<input class="cse-input cse-input--sm cse-input--num" type="number" min="<?php echo esc_attr( (string) -$row['paid'] ); ?>" max="<?php echo esc_attr( (string) $balance ); ?>" step="1" name="paid" value="<?php echo esc_attr( $balance > 0 ? (string) $balance : '' ); ?>" required aria-label="<?php echo esc_attr( sprintf( 'Amount received from %s in taka', $row['student_name'] ) ); ?>" />
 											<button type="submit" class="cse-btn cse-btn--primary cse-btn--sm">Record</button>
 										</form>
 									</td>
 								</tr>
 							<?php endforeach; ?>
+							<?php if ( 0 === $shown ) : ?>
+								<tr><td colspan="9"><div class="cse-empty"><p>No invoices match this filter</p><p>Choose another status to see more rows.</p></div></td></tr>
+							<?php endif; ?>
 						</tbody>
 					</table>
 				</div>

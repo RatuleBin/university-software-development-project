@@ -26,17 +26,168 @@ function cse_demo_is_imported() {
  */
 function cse_demo_weekdays( $count = 12 ) {
 	$days   = array();
-	$cursor = time();
+	$cursor = current_datetime();
 
 	while ( count( $days ) < $count ) {
-		if ( (int) gmdate( 'N', $cursor ) <= 5 ) {
-			$days[] = gmdate( 'Y-m-d', $cursor );
+		if ( in_array( $cursor->format( 'l' ), cse_days(), true ) ) {
+			$days[] = $cursor->format( 'Y-m-d' );
 		}
-		$cursor -= DAY_IN_SECONDS;
+		$cursor = $cursor->modify( '-1 day' );
 	}
 
 	sort( $days );
 	return $days;
+}
+
+/**
+ * Fictional sample students: English name => name in Bangla.
+ *
+ * @return array<string,string>
+ */
+function cse_demo_student_names() {
+	return array(
+		'Tanvir Ahmed'      => 'তানভীর আহমেদ',
+		'Nusrat Jahan'      => 'নুসরাত জাহান',
+		'Mahmudul Hasan'    => 'মাহমুদুল হাসান',
+		'Sadia Islam'       => 'সাদিয়া ইসলাম',
+		'Raihan Kabir'      => 'রায়হান কবির',
+		'Farzana Akter'     => 'ফারজানা আক্তার',
+		'Shihab Uddin'      => 'শিহাব উদ্দিন',
+		'Tanjila Sultana'   => 'তানজিলা সুলতানা',
+		'Fahim Rahman'      => 'ফাহিম রহমান',
+		'Samia Haque'       => 'সামিয়া হক',
+		'Imran Hossain'     => 'ইমরান হোসেন',
+		'Tasnim Chowdhury'  => 'তাসনিম চৌধুরী',
+		'Mehedi Hasan'      => 'মেহেদী হাসান',
+		'Nabila Islam'      => 'নাবিলা ইসলাম',
+		'Arifur Rahman'     => 'আরিফুর রহমান',
+		'Jannatul Ferdous'  => 'জান্নাতুল ফেরদৌস',
+		'Sakib Ahmed'       => 'সাকিব আহমেদ',
+		'Sharmeen Akter'    => 'শারমিন আক্তার',
+		'Nafis Uddin'       => 'নাফিস উদ্দিন',
+		'Fariha Tasnim'     => 'ফারিহা তাসনিম',
+		'Rashedul Islam'    => 'রাশেদুল ইসলাম',
+		'Mim Akter'         => 'মিম আক্তার',
+		'Nayeem Hossain'    => 'নাঈম হোসেন',
+		'Sumaiya Sarker'    => 'সুমাইয়া সরকার',
+		'Abdullah Al Mamun' => 'আব্দুল্লাহ আল মামুন',
+		'Sadia Rahman'      => 'সাদিয়া রহমান',
+		'Rahat Hasan'       => 'রাহাত হাসান',
+		'Maliha Ahmed'      => 'মালিহা আহমেদ',
+		'Zubair Hossain'    => 'জুবায়ের হোসেন',
+		'Anika Sultana'     => 'আনিকা সুলতানা',
+		'Rakibul Islam'     => 'রাকিবুল ইসলাম',
+		'Ishrat Jahan'      => 'ইশরাত জাহান',
+		'Shakib Mahmud'     => 'শাকিব মাহমুদ',
+		'Rumana Akter'      => 'রুমানা আক্তার',
+		'Adnan Kabir'       => 'আদনান কবির',
+		'Nafisa Rahman'     => 'নাফিসা রহমান',
+	);
+}
+
+/**
+ * Bangladeshi details for one sample student.
+ *
+ * Derived from the position in the list rather than mt_rand(), so a record
+ * gets the same details when it is imported and when it is filled in later.
+ * Phone numbers stay masked: a made-up one could belong to a real person.
+ *
+ * @param int $index     Position in cse_demo_student_names().
+ * @param int $admission Admission year.
+ * @return array<string,string>
+ */
+function cse_demo_student_details( $index, $admission ) {
+	$names   = array_values( cse_demo_student_names() );
+	$fathers = array( 'Md. Abdul Karim', 'Md. Rafiqul Islam', 'Md. Nurul Haque', 'Md. Shahjahan Ali', 'Md. Anwar Hossain', 'Md. Delwar Hossain', 'Md. Abul Kalam', 'Md. Mizanur Rahman', 'Md. Habibur Rahman', 'Md. Golam Mostafa', 'Md. Siddiqur Rahman' );
+	$mothers = array( 'Rokeya Begum', 'Shahana Parvin', 'Nasima Akter', 'Salma Khatun', 'Hosne Ara Begum', 'Rahima Khatun', 'Kohinoor Begum', 'Ayesha Siddika', 'Monowara Begum', 'Shirin Sultana', 'Fatema Begum', 'Jahanara Begum', 'Rashida Akter' );
+	$blood   = array( 'B+', 'O+', 'A+', 'O+', 'B+', 'AB+', 'A+', 'O-', 'B+', 'A-' );
+
+	// Upazila, district, education board.
+	$homes = array(
+		array( 'Savar', 'Dhaka', 'Dhaka' ),
+		array( 'Debidwar', 'Cumilla', 'Cumilla' ),
+		array( 'Kaliakair', 'Gazipur', 'Dhaka' ),
+		array( 'Patiya', 'Chattogram', 'Chattogram' ),
+		array( 'Trishal', 'Mymensingh', 'Mymensingh' ),
+		array( 'Godagari', 'Rajshahi', 'Rajshahi' ),
+		array( 'Ghatail', 'Tangail', 'Dhaka' ),
+		array( 'Dumuria', 'Khulna', 'Jashore' ),
+		array( 'Golapganj', 'Sylhet', 'Sylhet' ),
+		array( 'Bakerganj', 'Barishal', 'Barishal' ),
+		array( 'Pirganj', 'Rangpur', 'Dinajpur' ),
+		array( 'Singair', 'Manikganj', 'Dhaka' ),
+		array( 'Begumganj', 'Noakhali', 'Cumilla' ),
+		array( 'Jhikargacha', 'Jashore', 'Jashore' ),
+		array( 'Rupganj', 'Narayanganj', 'Dhaka' ),
+		array( 'Sherpur', 'Bogura', 'Rajshahi' ),
+		array( 'Birganj', 'Dinajpur', 'Dinajpur' ),
+	);
+
+	$index  = max( 0, (int) $index );
+	$home   = $homes[ $index % count( $homes ) ];
+	$father = $fathers[ $index % count( $fathers ) ];
+	$mother = $mothers[ $index % count( $mothers ) ];
+	// Most sample guardians are fathers; every fifth one is the mother.
+	$by_mother = 4 === $index % 5;
+
+	return array(
+		'name_bn'           => isset( $names[ $index ] ) ? $names[ $index ] : '',
+		'father_name'       => $father,
+		'mother_name'       => $mother,
+		'nationality'       => 'Bangladeshi',
+		'blood_group'       => $blood[ $index % count( $blood ) ],
+		'guardian_name'     => $by_mother ? $mother : $father,
+		'guardian_relation' => $by_mother ? 'Mother' : 'Father',
+		'permanent_address' => $home[0] . ' Upazila, ' . $home[1] . ' (sample)',
+		'district'          => $home[1],
+		'ssc_board'         => $home[2],
+		'ssc_year'          => (string) ( $admission - 3 ),
+		'ssc_gpa'           => number_format( 5 - ( $index * 7 % 13 ) / 10, 2, '.', '' ),
+		'hsc_board'         => $home[2],
+		'hsc_year'          => (string) ( $admission - 1 ),
+		'hsc_gpa'           => number_format( 5 - ( $index * 5 % 14 ) / 10, 2, '.', '' ),
+	);
+}
+
+/**
+ * Fill the Bangladeshi details on sample students imported before they existed.
+ *
+ * Only touches records from the demo dataset, and only fields that were never
+ * saved, so edits and real students are left alone.
+ *
+ * @return void
+ */
+function cse_demo_fill_missing_details() {
+	$students = get_posts(
+		array(
+			'post_type'      => 'cse_student',
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'no_found_rows'  => true,
+		)
+	);
+	$names    = array_keys( cse_demo_student_names() );
+
+	foreach ( $students as $student ) {
+		$index = array_search( $student->post_title, $names, true );
+		if ( false === $index || ! cse_is_sample_email( get_post_meta( $student->ID, '_cse_email', true ) ) ) {
+			continue;
+		}
+
+		$details = cse_demo_student_details( $index, (int) get_post_meta( $student->ID, '_cse_admission_year', true ) );
+		if ( 0 === strpos( (string) get_post_meta( $student->ID, '_cse_guardian_name', true ), 'Guardian of ' ) ) {
+			update_post_meta( $student->ID, '_cse_guardian_name', $details['guardian_name'] );
+		} else {
+			unset( $details['guardian_relation'] );
+		}
+		unset( $details['guardian_name'] );
+
+		foreach ( $details as $key => $value ) {
+			if ( ! metadata_exists( 'post', $student->ID, '_cse_' . $key ) ) {
+				update_post_meta( $student->ID, '_cse_' . $key, cse_sanitize_student_field( $key, $value ) );
+			}
+		}
+	}
 }
 
 /**
@@ -99,44 +250,7 @@ function cse_import_demo_data() {
 	}
 
 	/* ---------------------------------------------------------- students */
-	$names = array(
-		'Tanvir Ahmed',
-		'Nusrat Jahan',
-		'Mahmudul Hasan',
-		'Sadia Islam',
-		'Raihan Kabir',
-		'Farzana Akter',
-		'Shihab Uddin',
-		'Tanjila Sultana',
-		'Fahim Rahman',
-		'Samia Haque',
-		'Imran Hossain',
-		'Tasnim Chowdhury',
-		'Mehedi Hasan',
-		'Nabila Islam',
-		'Arifur Rahman',
-		'Jannatul Ferdous',
-		'Sakib Ahmed',
-		'Sharmeen Akter',
-		'Nafis Uddin',
-		'Fariha Tasnim',
-		'Rashedul Islam',
-		'Mim Akter',
-		'Nayeem Hossain',
-		'Sumaiya Sarker',
-		'Abdullah Al Mamun',
-		'Sadia Rahman',
-		'Rahat Hasan',
-		'Maliha Ahmed',
-		'Zubair Hossain',
-		'Anika Sultana',
-		'Rakibul Islam',
-		'Ishrat Jahan',
-		'Shakib Mahmud',
-		'Rumana Akter',
-		'Adnan Kabir',
-		'Nafisa Rahman',
-	);
+	$names = array_keys( cse_demo_student_names() );
 
 	$female_names = array(
 		'Nusrat Jahan',
@@ -167,8 +281,7 @@ function cse_import_demo_data() {
 		array( 4, 'A', 2023, 'CUB-CSE-23-', 1, 6 ),
 	);
 
-	$cities = array( 'Dhaka', 'Savar', 'Gazipur', 'Narayanganj', 'Manikganj' );
-	$areas  = array( 'Uttara', 'Dhanmondi', 'Mirpur', 'Mohammadpur', 'Savar', 'Bashundhara' );
+	$areas = array( 'Uttara', 'Dhanmondi', 'Mirpur', 'Mohammadpur', 'Savar', 'Ashulia' );
 
 	$student_ids = array();
 	$name_index  = 0;
@@ -178,8 +291,9 @@ function cse_import_demo_data() {
 		list( $year, $section, $admission, $prefix, $start, $count ) = $cohort;
 
 		for ( $i = 0; $i < $count; $i++ ) {
-			$name = isset( $names[ $name_index ] ) ? $names[ $name_index ] : 'Student ' . ( $name_index + 1 );
-			$weak = in_array( $name_index, $weak_indexes, true );
+			$name    = isset( $names[ $name_index ] ) ? $names[ $name_index ] : 'Student ' . ( $name_index + 1 );
+			$weak    = in_array( $name_index, $weak_indexes, true );
+			$details = cse_demo_student_details( $name_index, $admission );
 			$name_index++;
 
 			$parts  = explode( ' ', $name );
@@ -203,33 +317,32 @@ function cse_import_demo_data() {
 			}
 
 			$student_id = cse_insert_student(
-				array(
+				$details + array(
 					'name'           => $name,
 					'roll_no'        => $roll,
 					'email'          => strtolower( $first . '.' . $last . '.' . $suffix . '@students.example' ),
-					'phone'          => '+880 1XXX-XXX-XXX',
+					'phone'          => '+880 1XXX-XXXXXX',
 					'gender'         => $is_female ? 'Female' : 'Male',
 					'dob'            => ( $admission - 18 - mt_rand( 0, 1 ) ) . '-' . str_pad( (string) mt_rand( 1, 9 ), 2, '0', STR_PAD_LEFT ) . '-' . str_pad( (string) mt_rand( 1, 28 ), 2, '0', STR_PAD_LEFT ),
 					'year'           => $year,
 					'semester'       => $year * 2 - 1,
 					'section'        => $section,
 					'admission_year' => $admission,
-					'guardian_name'  => 'Guardian of ' . $first . ' ' . $last . ' (sample)',
-					'guardian_phone' => '+880 1XXX-XXX-XXX',
-					'address'        => $areas[ mt_rand( 0, count( $areas ) - 1 ) ] . ', ' . $cities[ mt_rand( 0, count( $cities ) - 1 ) ] . ', Bangladesh (sample)',
+					'guardian_phone' => '+880 1XXX-XXXXXX',
+					'address'        => $areas[ mt_rand( 0, count( $areas ) - 1 ) ] . ', Dhaka (sample)',
 					'status'         => 'active',
 					'fees'           => array(
 						array(
 							'term'     => 'Current Semester Tuition (sample)',
 							'amount'   => 62500,
 							'paid'     => $tuition_paid,
-							'due_date' => gmdate( 'Y-m-d', time() + 21 * DAY_IN_SECONDS ),
+							'due_date' => cse_today( '+21 days' ),
 						),
 						array(
 							'term'     => 'Current Semester Examination Fee (sample)',
 							'amount'   => 4500,
 							'paid'     => 0 === mt_rand( 0, 3 ) ? 0 : 4500,
-							'due_date' => gmdate( 'Y-m-d', time() + 21 * DAY_IN_SECONDS ),
+							'due_date' => cse_today( '+21 days' ),
 						),
 					),
 				)
@@ -358,8 +471,8 @@ function cse_handle_import_demo() {
 	cse_require_manager();
 	check_admin_referer( 'cse_import_demo', 'cse_nonce' );
 
-	cse_import_demo_data();
+	$result = cse_import_demo_data();
 
-	cse_finish( array( 'cse_notice' => 'demo_imported' ) );
+	cse_finish( array( 'cse_flash' => $result['skipped'] ? 'demo_skipped' : 'demo_imported' ) );
 }
 add_action( 'admin_post_cse_import_demo', 'cse_handle_import_demo' );

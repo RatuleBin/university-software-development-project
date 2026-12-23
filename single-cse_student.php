@@ -67,6 +67,40 @@ while ( have_posts() ) :
 
 	$cse_status_tone = 'active' === $cse_student['status'] ? 'emerald' : ( 'graduated' === $cse_student['status'] ? 'indigo' : 'slate' );
 	$cse_att_tone    = cse_attendance_tone( $cse_summary['pct'] );
+	$cse_gpa         = cse_gpa( $cse_detail['marks'] );
+
+	// Each row is label => array( value, optional second line ).
+	$cse_profile_groups = array(
+		'Personal details'     => array(
+			'Date of birth' => array( $cse_student['dob'] ? mysql2date( 'j M Y', $cse_student['dob'] ) : '' ),
+			'Gender'        => array( $cse_student['gender'] ),
+			'Blood group'   => array( $cse_student['blood_group'] ),
+			'Nationality'   => array( $cse_student['nationality'] ),
+			'Mobile'        => array( $cse_student['phone'] ),
+			'Email'         => array( $cse_student['email'] ),
+			'Admitted'      => array( $cse_student['admission_year'] ? $cse_student['admission_year'] : '' ),
+		),
+		'Family and guardian'  => array(
+			'Father'   => array( $cse_student['father_name'] ),
+			'Mother'   => array( $cse_student['mother_name'] ),
+			'Guardian' => array(
+				$cse_student['guardian_name'] . ( $cse_student['guardian_name'] && $cse_student['guardian_relation'] ? ' (' . $cse_student['guardian_relation'] . ')' : '' ),
+				$cse_student['guardian_phone'],
+			),
+		),
+		'Address'              => array(
+			'Present'       => array( $cse_student['address'] ),
+			'Permanent'     => array( $cse_student['permanent_address'] ),
+			'Home district' => array( $cse_student['district'], $cse_student['division'] ? $cse_student['division'] . ' Division' : '' ),
+		),
+		'Previous education'   => array(),
+	);
+	foreach ( array( 'ssc' => 'SSC', 'hsc' => 'HSC' ) as $cse_exam => $cse_exam_label ) {
+		$cse_profile_groups['Previous education'][ $cse_exam_label . ' / equivalent' ] = array(
+			'' !== $cse_student[ $cse_exam . '_gpa' ] ? 'GPA ' . $cse_student[ $cse_exam . '_gpa' ] . ' / 5.00' : '',
+			implode( ' · ', array_filter( array( $cse_student[ $cse_exam . '_board' ] ? $cse_student[ $cse_exam . '_board' ] . ' Board' : '', $cse_student[ $cse_exam . '_year' ] ) ) ),
+		);
+	}
 	?>
 
 	<?php if ( $cse_students_url ) : ?>
@@ -80,6 +114,9 @@ while ( have_posts() ) :
 				<span class="cse-avatar cse-avatar--lg cse-avatar--<?php echo esc_attr( $cse_att_tone ); ?>"><?php echo esc_html( cse_initials( $cse_student['name'] ) ); ?></span>
 				<div>
 					<h1><?php echo esc_html( $cse_student['name'] ); ?></h1>
+					<?php if ( '' !== $cse_student['name_bn'] ) : ?>
+						<p class="cse-profile__bn" lang="bn"><?php echo esc_html( $cse_student['name_bn'] ); ?></p>
+					<?php endif; ?>
 					<p>
 						<?php echo esc_html( $cse_student['roll_no'] ); ?> &middot;
 						<?php echo esc_html( cse_year_label( $cse_student['year'] ) ); ?> &middot;
@@ -89,6 +126,9 @@ while ( have_posts() ) :
 				</div>
 			</div>
 			<div class="cse-profile__actions">
+				<?php if ( cse_is_sample_email( $cse_student['email'] ) ) : ?>
+					<?php cse_badge( 'Sample record', 'amber' ); ?>
+				<?php endif; ?>
 				<?php cse_badge( ucfirst( $cse_student['status'] ), $cse_status_tone ); ?>
 				<?php if ( current_user_can( 'edit_post', $cse_student['id'] ) ) : ?>
 					<a class="cse-btn cse-btn--ghost cse-btn--sm" href="<?php echo esc_url( (string) get_edit_post_link( $cse_student['id'] ) ); ?>">Edit record</a>
@@ -120,7 +160,7 @@ while ( have_posts() ) :
 				<?php endif; ?>
 			</p>
 			<?php cse_progress( null === $cse_aggregate ? 0 : $cse_aggregate, $cse_grade ? $cse_grade['tone'] : 'indigo' ); ?>
-			<p class="cse-stat__hint"><?php echo esc_html( 'Across ' . $cse_mark_count . ' subject' . ( 1 === $cse_mark_count ? '' : 's' ) ); ?></p>
+			<p class="cse-stat__hint"><?php echo esc_html( ( null !== $cse_gpa ? 'GPA ' . number_format( $cse_gpa, 2 ) . ' / 4.00 · ' : '' ) . $cse_mark_count . ' subject' . ( 1 === $cse_mark_count ? '' : 's' ) ); ?></p>
 		</div>
 		<div class="cse-stat">
 			<p class="cse-stat__label">Credits earned</p>
@@ -142,7 +182,7 @@ while ( have_posts() ) :
 				<div class="cse-card__head">
 					<div>
 						<h2>Marks &amp; results</h2>
-						<p>Internal (40) + external (60) for the current semester</p>
+						<p>Internal (40) + external (60) for every recorded subject</p>
 					</div>
 					<span class="cse-muted">Aggregate <?php echo esc_html( null === $cse_aggregate ? '—' : $cse_aggregate . '%' ); ?></span>
 				</div>
@@ -229,50 +269,16 @@ while ( have_posts() ) :
 					</div>
 				<?php endif; ?>
 			</div>
+
+			<div class="cse-grid cse-grid--2">
+				<?php cse_profile_card( 'Family and guardian', $cse_profile_groups['Family and guardian'] ); ?>
+				<?php cse_profile_card( 'Address', $cse_profile_groups['Address'] ); ?>
+			</div>
 		</div>
 
 		<div class="cse-stack">
-			<div class="cse-card">
-				<div class="cse-card__head">
-					<div>
-						<h2>Profile</h2>
-						<p>Contact and guardian details</p>
-					</div>
-				</div>
-				<dl class="cse-dl">
-					<div class="cse-dl__row">
-						<dt>Email</dt>
-						<dd><?php echo esc_html( $cse_student['email'] ? $cse_student['email'] : '—' ); ?></dd>
-					</div>
-					<div class="cse-dl__row">
-						<dt>Mobile</dt>
-						<dd><?php echo esc_html( $cse_student['phone'] ? $cse_student['phone'] : '—' ); ?></dd>
-					</div>
-					<div class="cse-dl__row">
-						<dt>Date of birth</dt>
-						<dd><?php echo esc_html( $cse_student['dob'] ? mysql2date( 'j M Y', $cse_student['dob'] ) : '—' ); ?></dd>
-					</div>
-					<div class="cse-dl__row">
-						<dt>Gender</dt>
-						<dd><?php echo esc_html( $cse_student['gender'] ); ?></dd>
-					</div>
-					<div class="cse-dl__row">
-						<dt>Admitted</dt>
-						<dd><?php echo esc_html( $cse_student['admission_year'] ? (string) $cse_student['admission_year'] : '—' ); ?></dd>
-					</div>
-					<div class="cse-dl__row">
-						<dt>Guardian</dt>
-						<dd>
-							<?php echo esc_html( $cse_student['guardian_name'] ? $cse_student['guardian_name'] : '—' ); ?>
-							<span class="cse-cell-sub"><?php echo esc_html( $cse_student['guardian_phone'] ? $cse_student['guardian_phone'] : 'No contact' ); ?></span>
-						</dd>
-					</div>
-					<div class="cse-dl__row">
-						<dt>Address</dt>
-						<dd><?php echo esc_html( $cse_student['address'] ? $cse_student['address'] : '—' ); ?></dd>
-					</div>
-				</dl>
-			</div>
+			<?php cse_profile_card( 'Personal details', $cse_profile_groups['Personal details'] ); ?>
+			<?php cse_profile_card( 'Previous education', $cse_profile_groups['Previous education'] ); ?>
 
 			<div class="cse-card">
 				<div class="cse-card__head">

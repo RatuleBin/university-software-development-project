@@ -48,6 +48,22 @@ function cse_is_valid_date( $date ) {
 }
 
 /**
+ * A date in the site timezone (Settings → General), not UTC.
+ *
+ * Dhaka is UTC+6, so a UTC date is still "yesterday" until 06:00 local time.
+ *
+ * @param string $modify Optional DateTime modifier such as '+21 days'.
+ * @return string Y-m-d.
+ */
+function cse_today( $modify = '' ) {
+	$now = current_datetime();
+	if ( '' !== $modify ) {
+		$now = $now->modify( $modify );
+	}
+	return $now->format( 'Y-m-d' );
+}
+
+/**
  * Create or upgrade the department tables.
  */
 function cse_install_tables() {
@@ -236,7 +252,7 @@ function cse_save_mark_row( $student_id, $subject_id, $internal, $external ) {
  * @param int    $period     Period number.
  * @param int    $subject_id Subject post ID (0 for none).
  * @param string $room       Room label.
- * @return void
+ * @return bool Whether the slot was valid and stored.
  */
 function cse_save_timetable_slot( $year, $section, $day, $period, $subject_id = 0, $room = '' ) {
 	global $wpdb;
@@ -247,16 +263,16 @@ function cse_save_timetable_slot( $year, $section, $day, $period, $subject_id = 
 	$day        = sanitize_text_field( $day );
 	$subject_id = absint( $subject_id );
 	if ( $year < 1 || $year > 4 || $period < 1 || $period > 7 || ! preg_match( '/^[A-Za-z0-9_-]{1,4}$/', $section ) || ! in_array( $day, cse_days(), true ) ) {
-		return;
+		return false;
 	}
 	if ( $subject_id && 'cse_subject' !== get_post_type( $subject_id ) ) {
-		return;
+		return false;
 	}
 
 	$table       = cse_table( 'timetable' );
 	$subject_sql = $subject_id ? $wpdb->prepare( '%d', $subject_id ) : 'NULL';
 
-	$wpdb->query(
+	return false !== $wpdb->query(
 		$wpdb->prepare(
 			"INSERT INTO {$table} (year, section, day, period, subject_id, room)
 			 VALUES (%d, %s, %s, %d, {$subject_sql}, %s)
@@ -282,28 +298,66 @@ function cse_delete_timetable_slot( $id ) {
 }
 
 /**
- * Record a payment against a fee row.
+ * Turn one class period into a free period.
  *
- * @param int $id   Fee row ID.
- * @param int $paid New paid amount (clamped to the demand).
+ * @param int    $year    Year 1-4.
+ * @param string $section Section label.
+ * @param string $day     Weekday name.
+ * @param int    $period  Period number.
  * @return void
  */
-function cse_record_fee_payment( $id, $paid ) {
+function cse_clear_timetable_period( $year, $section, $day, $period ) {
+	global $wpdb;
+	$wpdb->delete(
+		cse_table( 'timetable' ),
+		array(
+			'year'    => absint( $year ),
+			'section' => (string) $section,
+			'day'     => (string) $day,
+			'period'  => absint( $period ),
+		),
+		array( '%d', '%s', '%s', '%d' )
+	);
+}
+
+/**
+ * Add a payment to a fee row.
+ *
+ * @param int $id      Fee row ID.
+ * @param int $payment Amount received now. Negative amounts reverse an earlier entry.
+ * @return bool False when the row is missing or the payment would take the paid
+ *              total below zero or above the demand.
+ */
+function cse_record_fee_payment( $id, $payment ) {
 	global $wpdb;
 
 	$table = cse_table( 'fees' );
-	$row   = $wpdb->get_row( $wpdb->prepare( "SELECT id, amount FROM {$table} WHERE id = %d", absint( $id ) ) );
+	$row   = $wpdb->get_row( $wpdb->prepare( "SELECT id, amount, paid FROM {$table} WHERE id = %d", absint( $id ) ) );
 	if ( ! $row ) {
-		return;
+		return false;
 	}
 
-	$paid = max( 0, min( (int) $row->amount, (int) $paid ) );
-	$wpdb->update( $table, array( 'paid' => $paid ), array( 'id' => (int) $row->id ), array( '%d' ), array( '%d' ) );
+	$paid = (int) $row->paid + (int) $payment;
+	if ( $paid < 0 || $paid > (int) $row->amount ) {
+		return false;
+	}
+
+	return false !== $wpdb->update( $table, array( 'paid' => $paid ), array( 'id' => (int) $row->id ), array( '%d' ), array( '%d' ) );
 }
 
 /* -------------------------------------------------------------------------
  * Aggregates
  * ---------------------------------------------------------------------- */
+
+/**
+ * SQL join limiting a department table (aliased `t`) to published students.
+ *
+ * @return string
+ */
+function cse_on_rolls_join() {
+	global $wpdb;
+	return "INNER JOIN {$wpdb->posts} s ON s.ID = t.student_id AND s.post_type = 'cse_student' AND s.post_status = 'publish'";
+}
 
 /**
  * Attendance map keyed by student ID.
@@ -481,6 +535,8 @@ function cse_get_students( $filters = array() ) {
 		$att = isset( $attendance[ $id ] ) ? $attendance[ $id ] : null;
 		$fee = isset( $fees[ $id ] ) ? $fees[ $id ] : array( 'amount' => 0, 'paid' => 0 );
 
+		$district = (string) get_post_meta( $id, '_cse_district', true );
+
 		$rows[] = array(
 			'id'             => $id,
 			'name'           => get_the_title( $post ),
@@ -489,6 +545,9 @@ function cse_get_students( $filters = array() ) {
 			'email'          => (string) get_post_meta( $id, '_cse_email', true ),
 			'phone'          => (string) get_post_meta( $id, '_cse_phone', true ),
 			'gender'         => (string) get_post_meta( $id, '_cse_gender', true ),
+			'name_bn'        => (string) get_post_meta( $id, '_cse_name_bn', true ),
+			'district'       => $district,
+			'division'       => cse_bd_division_of( $district ),
 			'year'           => (int) get_post_meta( $id, '_cse_year', true ),
 			'semester'       => (int) get_post_meta( $id, '_cse_semester', true ),
 			'section'        => (string) ( get_post_meta( $id, '_cse_section', true ) ? get_post_meta( $id, '_cse_section', true ) : 'A' ),
@@ -510,7 +569,7 @@ function cse_get_students( $filters = array() ) {
 				$rows,
 				function ( $row ) use ( $needle ) {
 					$haystack = strtolower(
-						implode( ' ', array( $row['name'], $row['roll_no'], $row['email'], $row['phone'] ) )
+						implode( ' ', array( $row['name'], $row['name_bn'], $row['roll_no'], $row['email'], $row['phone'], $row['district'], $row['division'] ) )
 					);
 					return false !== strpos( $haystack, $needle );
 				}
@@ -615,21 +674,25 @@ function cse_get_dashboard() {
 	}
 	ksort( $by_year );
 
+	// Rows of removed students stay in the tables (the record can be restored
+	// from the trash), so every total only counts students still on the rolls.
+	$on_rolls = cse_on_rolls_join();
+
 	$att_table = cse_table( 'attendance' );
 	$att_row   = $wpdb->get_row(
-		"SELECT COUNT(*) AS held, SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END) AS attended FROM {$att_table}"
+		"SELECT COUNT(*) AS held, SUM(CASE WHEN t.status IN ('present','late') THEN 1 ELSE 0 END) AS attended FROM {$att_table} t {$on_rolls}"
 	);
 
 	$marks_table = cse_table( 'marks' );
 	$score_row   = $wpdb->get_row(
-		"SELECT COALESCE(ROUND(AVG(internal + external)),0) AS avg_score, COALESCE(MAX(internal + external),0) AS highest FROM {$marks_table}"
+		"SELECT COALESCE(ROUND(AVG(t.internal + t.external)),0) AS avg_score, COALESCE(MAX(t.internal + t.external),0) AS highest FROM {$marks_table} t {$on_rolls}"
 	);
 
 	$fees_table = cse_table( 'fees' );
 	$fee_row    = $wpdb->get_row(
-		"SELECT COALESCE(SUM(amount),0) AS amount, COALESCE(SUM(paid),0) AS paid,
-			SUM(CASE WHEN paid < amount THEN 1 ELSE 0 END) AS pending_records
-		 FROM {$fees_table}"
+		"SELECT COALESCE(SUM(t.amount),0) AS amount, COALESCE(SUM(t.paid),0) AS paid,
+			SUM(CASE WHEN t.paid < t.amount THEN 1 ELSE 0 END) AS pending_records
+		 FROM {$fees_table} t {$on_rolls}"
 	);
 
 	$watchlist = array_values(
@@ -653,8 +716,8 @@ function cse_get_dashboard() {
 
 	// Due invoices, oldest first.
 	$due = $wpdb->get_results(
-		"SELECT id, student_id, term, amount, paid, due_date FROM {$fees_table}
-		 WHERE paid < amount ORDER BY due_date ASC, id ASC LIMIT 40"
+		"SELECT t.id, t.student_id, t.term, t.amount, t.paid, t.due_date FROM {$fees_table} t {$on_rolls}
+		 WHERE t.paid < t.amount ORDER BY t.due_date ASC, t.id ASC LIMIT 6"
 	);
 	$by_id = array();
 	foreach ( $roster as $row ) {
@@ -678,9 +741,6 @@ function cse_get_dashboard() {
 			'year'         => $by_id[ $student_id ]['year'],
 			'section'      => $by_id[ $student_id ]['section'],
 		);
-		if ( count( $due_fees ) >= 6 ) {
-			break;
-		}
 	}
 
 	// Focus class for the "today" widget.
@@ -689,8 +749,12 @@ function cse_get_dashboard() {
 	$focus_year    = (int) $focus_parts[0] ? (int) $focus_parts[0] : 3;
 	$focus_section = $focus_parts[1] ? $focus_parts[1] : 'A';
 
-	$weekday = wp_date( 'l' );
-	$day     = in_array( $weekday, array( 'Saturday', 'Sunday' ), true ) ? 'Monday' : $weekday;
+	// format() always returns the English day name stored in the timetable;
+	// wp_date() would translate it on a Bangla site and match nothing.
+	$weekday  = current_datetime()->format( 'l' );
+	$days     = cse_days();
+	$is_today = in_array( $weekday, $days, true );
+	$day      = $is_today ? $weekday : $days[0];
 
 	return array(
 		'counts'       => array(
@@ -717,6 +781,7 @@ function cse_get_dashboard() {
 		'notices'      => array_slice( cse_get_notices(), 0, 4 ),
 		'due_fees'     => $due_fees,
 		'focus_day'    => $day,
+		'focus_today'  => $is_today,
 		'focus_year'   => $focus_year,
 		'focus_section'=> $focus_section,
 		'today_classes'=> cse_get_timetable( $focus_year, $focus_section, $day ),
@@ -742,6 +807,11 @@ function cse_get_student_detail( $id ) {
 	foreach ( array( 'roll_no', 'email', 'phone', 'gender', 'dob', 'admission_year', 'guardian_name', 'guardian_phone', 'address', 'status', 'section' ) as $key ) {
 		$meta[ $key ] = (string) get_post_meta( $id, '_cse_' . $key, true );
 	}
+	$extra = array();
+	foreach ( array_keys( cse_student_extra_fields() ) as $key ) {
+		$extra[ $key ] = (string) get_post_meta( $id, '_cse_' . $key, true );
+	}
+	$extra['division'] = cse_bd_division_of( $extra['district'] );
 
 	$student = array(
 		'id'             => $id,
@@ -760,7 +830,7 @@ function cse_get_student_detail( $id ) {
 		'year'           => (int) get_post_meta( $id, '_cse_year', true ),
 		'semester'       => (int) get_post_meta( $id, '_cse_semester', true ),
 		'section'        => $meta['section'] ? $meta['section'] : 'A',
-	);
+	) + $extra;
 
 	$att_table   = cse_table( 'attendance' );
 	$marks_table = cse_table( 'marks' );
@@ -849,11 +919,12 @@ function cse_get_subjects() {
 
 	$subjects = cse_subject_lookup();
 	$marks    = cse_table( 'marks' );
+	$on_rolls = cse_on_rolls_join();
 	$rows     = $wpdb->get_results(
-		"SELECT subject_id, COUNT(*) AS entered,
-			COALESCE(ROUND(AVG(internal + external)),0) AS avg_score,
-			SUM(CASE WHEN internal + external >= 40 THEN 1 ELSE 0 END) AS passes
-		 FROM {$marks} GROUP BY subject_id"
+		"SELECT t.subject_id, COUNT(*) AS entered,
+			COALESCE(ROUND(AVG(t.internal + t.external)),0) AS avg_score,
+			SUM(CASE WHEN t.internal + t.external >= 40 THEN 1 ELSE 0 END) AS passes
+		 FROM {$marks} t {$on_rolls} GROUP BY t.subject_id"
 	);
 
 	$stats = array();
@@ -969,7 +1040,7 @@ function cse_get_timetable( $year, $section, $day = '' ) {
 		$sql   .= ' AND day = %s';
 		$args[] = (string) $day;
 	}
-	$sql .= " ORDER BY FIELD(day, 'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'), period ASC";
+	$sql .= " ORDER BY FIELD(day, 'Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'), period ASC";
 
 	$rows     = $wpdb->get_results( $wpdb->prepare( $sql, $args ) );
 	$subjects = cse_subject_lookup();
@@ -1063,7 +1134,11 @@ function cse_get_fees() {
 
 	foreach ( (array) $rows as $row ) {
 		$student_id = (int) $row->student_id;
-		$student    = isset( $by_id[ $student_id ] ) ? $by_id[ $student_id ] : null;
+		if ( ! isset( $by_id[ $student_id ] ) ) {
+			// The student was removed from the rolls.
+			continue;
+		}
+		$student = $by_id[ $student_id ];
 
 		$amount = (int) $row->amount;
 		$paid   = (int) $row->paid;
@@ -1076,11 +1151,11 @@ function cse_get_fees() {
 		$out[] = array(
 			'id'           => (int) $row->id,
 			'student_id'   => $student_id,
-			'student_name' => $student ? $student['name'] : 'Unknown student',
-			'student_url'  => $student ? $student['url'] : '',
-			'roll_no'      => $student ? $student['roll_no'] : '',
-			'year'         => $student ? $student['year'] : 0,
-			'section'      => $student ? $student['section'] : '',
+			'student_name' => $student['name'],
+			'student_url'  => $student['url'],
+			'roll_no'      => $student['roll_no'],
+			'year'         => $student['year'],
+			'section'      => $student['section'],
 			'term'         => $row->term,
 			'amount'       => $amount,
 			'paid'         => $paid,
@@ -1130,11 +1205,12 @@ function cse_insert_student( $data ) {
 			'year'           => 1,
 			'semester'       => 1,
 			'section'        => 'A',
-			'admission_year' => (int) gmdate( 'Y' ),
+			'admission_year' => (int) current_datetime()->format( 'Y' ),
 			'guardian_name'  => '',
 			'guardian_phone' => '',
 			'address'        => '',
 			'status'         => 'active',
+			'nationality'    => 'Bangladeshi',
 			'fees'           => array(),
 		)
 	);
@@ -1167,6 +1243,11 @@ function cse_insert_student( $data ) {
 		'_cse_address'        => $data['address'],
 		'_cse_status'         => $data['status'],
 	);
+	foreach ( array_keys( cse_student_extra_fields() ) as $key ) {
+		if ( isset( $data[ $key ] ) ) {
+			$meta[ '_cse_' . $key ] = cse_sanitize_student_field( $key, $data[ $key ] );
+		}
+	}
 	foreach ( $meta as $key => $value ) {
 		update_post_meta( $post_id, $key, $value );
 	}
@@ -1179,7 +1260,7 @@ function cse_insert_student( $data ) {
 				'term'     => '[Sample] Current semester tuition — verify with Accounts',
 				'amount'   => 62500,
 				'paid'     => 0,
-				'due_date' => gmdate( 'Y-m-d', time() + 21 * DAY_IN_SECONDS ),
+				'due_date' => cse_today( '+21 days' ),
 			),
 		);
 	}

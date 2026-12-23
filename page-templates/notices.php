@@ -82,7 +82,7 @@ $cse_audiences[] = 'All faculty';
 							</div>
 						<?php endif; ?>
 					</div>
-					<p><?php echo esc_html( $cse_notice['body'] ); ?></p>
+					<p class="cse-notice__body"><?php echo esc_html( $cse_notice['body'] ); ?></p>
 				</article>
 			<?php endforeach; ?>
 		<?php endif; ?>
@@ -101,7 +101,7 @@ $cse_audiences[] = 'All faculty';
 					<?php cse_form_fields( 'cse_create_notice', 'cse_create_notice' ); ?>
 					<div>
 						<label class="cse-label" for="cse-title">Title *</label>
-						<input class="cse-input" id="cse-title" name="title" required placeholder="e.g. Internal exam schedule" />
+						<input class="cse-input" id="cse-title" name="title" required placeholder="e.g. Mid-semester exam schedule" />
 					</div>
 					<div>
 						<label class="cse-label" for="cse-body">Message *</label>
