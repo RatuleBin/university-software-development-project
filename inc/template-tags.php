@@ -29,32 +29,56 @@ function cse_bdt( $amount ) {
 }
 
 /**
+ * UGC uniform grading scale used by City University Bangladesh, best first.
+ *
+ * @return array<int,array{min:int,range:string,grade:string,points:float,tone:string}>
+ */
+function cse_grade_scale() {
+	return array(
+		array( 'min' => 80, 'range' => '80 – 100', 'grade' => 'A+', 'points' => 4.00, 'tone' => 'emerald' ),
+		array( 'min' => 75, 'range' => '75 – 79', 'grade' => 'A', 'points' => 3.75, 'tone' => 'emerald' ),
+		array( 'min' => 70, 'range' => '70 – 74', 'grade' => 'A-', 'points' => 3.50, 'tone' => 'emerald' ),
+		array( 'min' => 65, 'range' => '65 – 69', 'grade' => 'B+', 'points' => 3.25, 'tone' => 'sky' ),
+		array( 'min' => 60, 'range' => '60 – 64', 'grade' => 'B', 'points' => 3.00, 'tone' => 'sky' ),
+		array( 'min' => 55, 'range' => '55 – 59', 'grade' => 'B-', 'points' => 2.75, 'tone' => 'sky' ),
+		array( 'min' => 50, 'range' => '50 – 54', 'grade' => 'C+', 'points' => 2.50, 'tone' => 'amber' ),
+		array( 'min' => 45, 'range' => '45 – 49', 'grade' => 'C', 'points' => 2.25, 'tone' => 'amber' ),
+		array( 'min' => 40, 'range' => '40 – 44', 'grade' => 'D', 'points' => 2.00, 'tone' => 'amber' ),
+		array( 'min' => 0, 'range' => 'Below 40', 'grade' => 'F', 'points' => 0.00, 'tone' => 'rose' ),
+	);
+}
+
+/**
+ * Credit-weighted grade point average out of 4.00.
+ *
+ * @param array $marks Rows with `total` and `credits`.
+ * @return float|null Null when no graded credits exist.
+ */
+function cse_gpa( $marks ) {
+	$credits = 0;
+	$points  = 0.0;
+	foreach ( $marks as $mark ) {
+		$credits += (int) $mark['credits'];
+		$points  += (int) $mark['credits'] * cse_grade( (int) $mark['total'] )['points'];
+	}
+	return $credits > 0 ? round( $points / $credits, 2 ) : null;
+}
+
+/**
  * Grade for a percentage total.
  *
  * @param int $total 0-100.
- * @return array{grade:string,points:int,tone:string}
+ * @return array{grade:string,points:float,tone:string}
  */
 function cse_grade( $total ) {
 	$total = (int) $total;
-	if ( $total >= 90 ) {
-		return array( 'grade' => 'O', 'points' => 10, 'tone' => 'emerald' );
+	$scale = cse_grade_scale();
+	foreach ( $scale as $step ) {
+		if ( $total >= $step['min'] ) {
+			return $step;
+		}
 	}
-	if ( $total >= 80 ) {
-		return array( 'grade' => 'A+', 'points' => 9, 'tone' => 'emerald' );
-	}
-	if ( $total >= 70 ) {
-		return array( 'grade' => 'A', 'points' => 8, 'tone' => 'sky' );
-	}
-	if ( $total >= 60 ) {
-		return array( 'grade' => 'B+', 'points' => 7, 'tone' => 'sky' );
-	}
-	if ( $total >= 50 ) {
-		return array( 'grade' => 'B', 'points' => 6, 'tone' => 'amber' );
-	}
-	if ( $total >= 40 ) {
-		return array( 'grade' => 'C', 'points' => 5, 'tone' => 'amber' );
-	}
-	return array( 'grade' => 'F', 'points' => 0, 'tone' => 'rose' );
+	return end( $scale );
 }
 
 /**
@@ -157,7 +181,8 @@ function cse_initials( $name ) {
 	$parts = is_array( $parts ) ? array_filter( $parts ) : array();
 	$out   = '';
 	foreach ( array_slice( array_values( $parts ), 0, 2 ) as $part ) {
-		$out .= strtoupper( substr( $part, 0, 1 ) );
+		// mb_substr keeps Bangla letters whole; a cut byte would print nothing.
+		$out .= strtoupper( mb_substr( $part, 0, 1 ) );
 	}
 	return '' !== $out ? $out : '?';
 }
@@ -180,6 +205,34 @@ function cse_avatar( $name, $tone = 'indigo', $class = '' ) {
 }
 
 /**
+ * Echo one titled card of label/value rows on the student profile.
+ *
+ * @param string $title Card title.
+ * @param array  $rows  Label => array( value, optional second line ).
+ * @return void
+ */
+function cse_profile_card( $title, $rows ) {
+	?>
+	<div class="cse-card">
+		<div class="cse-card__head"><h2><?php echo esc_html( $title ); ?></h2></div>
+		<dl class="cse-dl">
+			<?php foreach ( $rows as $label => $row ) : ?>
+				<div class="cse-dl__row">
+					<dt><?php echo esc_html( $label ); ?></dt>
+					<dd>
+						<?php echo esc_html( '' !== (string) $row[0] ? (string) $row[0] : '—' ); ?>
+						<?php if ( ! empty( $row[1] ) ) : ?>
+							<span class="cse-cell-sub"><?php echo esc_html( $row[1] ); ?></span>
+						<?php endif; ?>
+					</dd>
+				</div>
+			<?php endforeach; ?>
+		</dl>
+	</div>
+	<?php
+}
+
+/**
  * Label for a study year.
  *
  * @param int $year 1-4.
@@ -193,16 +246,19 @@ function cse_year_label( $year ) {
 		4 => '4th Year',
 	);
 	$year   = (int) $year;
-	return isset( $labels[ $year ] ) ? $labels[ $year ] : $year . ' Year';
+	return isset( $labels[ $year ] ) ? $labels[ $year ] : 'Year not set';
 }
 
 /**
- * Working days.
+ * Working days. Friday and Saturday are the weekend in Bangladesh.
  *
- * @return string[]
+ * Departments that also teach on Saturday can add it with the
+ * `cse_working_days` filter.
+ *
+ * @return string[] English day names, first working day first.
  */
 function cse_days() {
-	return array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday' );
+	return (array) apply_filters( 'cse_working_days', array( 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday' ) );
 }
 
 /**
@@ -226,9 +282,9 @@ function cse_period_time( $period ) {
 		2 => '09:55 - 10:50',
 		3 => '11:05 - 12:00',
 		4 => '12:00 - 12:55',
-		5 => '01:35 - 02:30',
-		6 => '02:30 - 03:25',
-		7 => '03:25 - 04:20',
+		5 => '13:35 - 14:30',
+		6 => '14:30 - 15:25',
+		7 => '15:25 - 16:20',
 	);
 	$period = (int) $period;
 	return isset( $times[ $period ] ) ? $times[ $period ] : '';
@@ -327,21 +383,26 @@ function cse_current_user_initials() {
 }
 
 /**
- * Notice messages derived from the cse_notice query argument.
+ * Status message derived from the cse_flash query argument.
+ *
+ * The argument must not be called `cse_notice`: that is the query variable of
+ * the notice post type, so WordPress would look for a notice with that slug
+ * and answer every save with a 404.
  *
  * @return array{message:string,tone:string}|null
  */
 function cse_flash_message() {
-	if ( empty( $_GET['cse_notice'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( empty( $_GET['cse_flash'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		return null;
 	}
 
-	$code = sanitize_key( wp_unslash( $_GET['cse_notice'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$code = sanitize_key( wp_unslash( $_GET['cse_flash'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 	$messages = array(
 		'attendance_saved' => array( 'Attendance saved for the selected date.', 'emerald' ),
 		'marks_saved'      => array( 'Marks saved for the selected subject.', 'emerald' ),
 		'fee_saved'        => array( 'Payment recorded and the ledger updated.', 'emerald' ),
+		'fee_invalid'      => array( 'Payment not recorded. The amount cannot be zero, more than the balance, or take back more than was paid.', 'rose' ),
 		'slot_saved'       => array( 'Timetable updated.', 'emerald' ),
 		'slot_deleted'     => array( 'Period cleared from the timetable.', 'emerald' ),
 		'notice_saved'     => array( 'Notice published to the selected audience.', 'emerald' ),
@@ -349,6 +410,8 @@ function cse_flash_message() {
 		'notice_pinned'    => array( 'Notice pin updated.', 'emerald' ),
 		'student_removed'  => array( 'Student record removed from the rolls.', 'emerald' ),
 		'subject_saved'    => array( 'Subject added to the curriculum.', 'emerald' ),
+		'slot_invalid'     => array( 'That period could not be saved. Check the class, subject and room.', 'rose' ),
+		'demo_skipped'     => array( 'Demo dataset not imported because students are already on the rolls.', 'rose' ),
 		'demo_imported'    => array( 'Demo dataset imported. Explore the dashboard, directory and registers.', 'emerald' ),
 		'empty'            => array( 'No students were selected for this action.', 'rose' ),
 		'invalid_date'     => array( 'Enter a valid calendar date before saving attendance.', 'rose' ),
@@ -393,7 +456,8 @@ function cse_the_flash() {
  */
 function cse_form_fields( $action, $nonce, $referer = '' ) {
 	printf( '<input type="hidden" name="action" value="%s" />', esc_attr( $action ) );
-	wp_nonce_field( $nonce, 'cse_nonce' );
+	// Not wp_nonce_field(): it prints an id, and one page holds many forms.
+	printf( '<input type="hidden" name="cse_nonce" value="%s" />', esc_attr( wp_create_nonce( $nonce ) ) );
 	$target = $referer ? $referer : cse_current_request_url();
 	printf( '<input type="hidden" name="redirect_to" value="%s" />', esc_attr( $target ) );
 }
@@ -405,22 +469,13 @@ function cse_form_fields( $action, $nonce, $referer = '' ) {
  */
 function cse_current_request_url() {
 	$uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
-	return home_url( $uri );
-}
 
-/**
- * URL of the post currently rendered, if any.
- *
- * @return string
- */
-function cse_current_view_url() {
-	if ( is_singular() ) {
-		return get_permalink( get_queried_object_id() );
-	}
-	if ( is_home() || is_front_page() ) {
-		return home_url( '/' );
-	}
-	return home_url( add_query_arg( array() ) );
+	// REQUEST_URI already contains the install folder (http://localhost/portal/),
+	// so it is appended to the origin rather than to home_url().
+	$home   = wp_parse_url( home_url() );
+	$origin = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
+
+	return $origin . remove_query_arg( 'cse_flash', $uri );
 }
 
 /**
@@ -447,11 +502,14 @@ function cse_query_arg( $key, $default = '' ) {
  */
 function cse_query_date( $key, $default = '' ) {
 	$value = cse_query_arg( $key, $default );
-	return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ? $value : $default;
+	return cse_is_valid_date( $value ) ? $value : $default;
 }
 
 /**
- * A year query argument clamped to 1-4.
+ * A study year query argument clamped to 1-4.
+ *
+ * Front-end links use `class_year`; `year` is reserved by WordPress for date
+ * archives and turns the page into a 404.
  *
  * @param string $key     Query key.
  * @param int    $default Fallback.

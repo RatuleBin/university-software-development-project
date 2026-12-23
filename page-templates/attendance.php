@@ -13,8 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
-$cse_date    = cse_query_date( 'date', gmdate( 'Y-m-d' ) );
-$cse_year    = cse_query_year( 'year', 3 );
+$cse_date    = cse_query_date( 'date', cse_today() );
+$cse_year    = cse_query_year( 'class_year', 3 );
 $cse_section = cse_query_arg( 'section', 'A' );
 $cse_base_url = get_permalink( get_queried_object_id() );
 
@@ -69,7 +69,7 @@ usort(
 			</div>
 			<div>
 				<label class="cse-label" for="cse-year">Year</label>
-				<select class="cse-input" id="cse-year" name="year">
+				<select class="cse-input" id="cse-year" name="class_year">
 					<?php for ( $cse_i = 1; $cse_i <= 4; $cse_i++ ) : ?>
 						<option value="<?php echo esc_attr( (string) $cse_i ); ?>" <?php selected( $cse_year, $cse_i ); ?>><?php echo esc_html( cse_year_label( $cse_i ) ); ?></option>
 					<?php endfor; ?>
@@ -161,7 +161,7 @@ usort(
 											<span class="cse-cell-sub"><?php echo esc_html( cse_year_label( $cse_student['year'] ) . ' · Section ' . $cse_student['section'] ); ?></span>
 										</td>
 										<td>
-											<input type="hidden" name="student_id" value="<?php echo esc_attr( (string) $cse_student['id'] ); ?>" />
+											<input type="hidden" name="student_id[]" value="<?php echo esc_attr( (string) $cse_student['id'] ); ?>" />
 											<div class="cse-seg-group">
 												<?php foreach ( array( 'present' => 'Present', 'late' => 'Late', 'absent' => 'Absent' ) as $cse_value => $cse_label ) : ?>
 													<label class="cse-seg">
@@ -230,7 +230,7 @@ usort(
 			<div class="cse-card__body cse-stack" style="gap:10px;">
 				<p class="cse-muted" style="margin:0;">Attendance is recorded once per student per date. Re-saving the same date overwrites the earlier entry.</p>
 				<p class="cse-muted" style="margin:0;">Late arrivals count as attended but are tracked separately for the shortage list.</p>
-				<p class="cse-muted" style="margin:0;">Students below 75% need a parent intimation letter from the department office.</p>
+				<p class="cse-muted" style="margin:0;">Students below 75% need follow-up with their guardian from the department office.</p>
 			</div>
 		</div>
 	</div>

@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 
 $cse_search    = cse_query_arg( 'q' );
-$cse_year_raw  = cse_query_arg( 'year' );
+$cse_year_raw  = cse_query_arg( 'class_year' );
 $cse_year      = preg_match( '/^[1-4]$/', $cse_year_raw ) ? (int) $cse_year_raw : 0;
 $cse_section   = cse_query_arg( 'section' );
 $cse_status    = cse_query_arg( 'status' );
@@ -52,17 +52,19 @@ $cse_has_filters = ( '' !== $cse_search || $cse_year || '' !== $cse_section || '
 	<?php endif; ?>
 </div>
 
+<?php cse_the_flash(); ?>
+
 <div class="cse-card" style="margin-bottom:20px;">
 	<form class="cse-filter-bar" method="get" action="<?php echo esc_url( $cse_base_url ); ?>">
 		<?php cse_page_query_hidden(); ?>
 		<div class="cse-form-grid cse-form-grid--filters">
 			<div>
 				<label class="cse-label" for="cse-q">Search</label>
-				<input class="cse-input" type="search" id="cse-q" name="q" value="<?php echo esc_attr( $cse_search ); ?>" placeholder="Name, roll no, email or phone" />
+				<input class="cse-input" type="search" id="cse-q" name="q" value="<?php echo esc_attr( $cse_search ); ?>" placeholder="Name, roll no, phone or district" />
 			</div>
 			<div>
 				<label class="cse-label" for="cse-year">Year</label>
-				<select class="cse-input" id="cse-year" name="year">
+				<select class="cse-input" id="cse-year" name="class_year">
 					<option value="">All years</option>
 					<?php for ( $cse_i = 1; $cse_i <= 4; $cse_i++ ) : ?>
 						<option value="<?php echo esc_attr( (string) $cse_i ); ?>" <?php selected( $cse_year, $cse_i ); ?>><?php echo esc_html( cse_year_label( $cse_i ) ); ?></option>
@@ -112,12 +114,13 @@ $cse_has_filters = ( '' !== $cse_search || $cse_year || '' !== $cse_section || '
 		</div>
 	<?php else : ?>
 		<div class="cse-table-wrap">
-			<table class="cse-table">
+			<table class="cse-table cse-table--directory">
 				<thead>
 					<tr>
 						<th>Student</th>
 						<th>Class</th>
 						<th>Contact</th>
+						<th>Home district</th>
 						<th>Attendance</th>
 						<th>Aggregate</th>
 						<th>Fees</th>
@@ -137,6 +140,9 @@ $cse_has_filters = ( '' !== $cse_search || $cse_year || '' !== $cse_section || '
 									<?php cse_avatar( $cse_student['name'], cse_attendance_tone( $cse_pct ) ); ?>
 									<span>
 										<span class="cse-cell-strong"><?php echo esc_html( $cse_student['name'] ); ?></span>
+										<?php if ( '' !== $cse_student['name_bn'] ) : ?>
+											<span class="cse-cell-sub" lang="bn"><?php echo esc_html( $cse_student['name_bn'] ); ?></span>
+										<?php endif; ?>
 										<span class="cse-cell-sub"><?php echo esc_html( $cse_student['roll_no'] ); ?></span>
 									</span>
 								</a>
@@ -148,6 +154,12 @@ $cse_has_filters = ( '' !== $cse_search || $cse_year || '' !== $cse_section || '
 							<td>
 								<?php echo esc_html( $cse_student['email'] ? $cse_student['email'] : '—' ); ?>
 								<span class="cse-cell-sub"><?php echo esc_html( $cse_student['phone'] ? $cse_student['phone'] : '—' ); ?></span>
+							</td>
+							<td>
+								<?php echo esc_html( $cse_student['district'] ? $cse_student['district'] : '—' ); ?>
+								<?php if ( '' !== $cse_student['division'] ) : ?>
+									<span class="cse-cell-sub"><?php echo esc_html( $cse_student['division'] . ' Division' ); ?></span>
+								<?php endif; ?>
 							</td>
 							<td>
 								<span class="cse-meter">

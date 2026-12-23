@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 
 $cse_can_manage = cse_can_manage();
-$cse_year       = cse_query_year( 'year', 3 );
+$cse_year       = cse_query_year( 'class_year', 3 );
 $cse_section    = cse_query_arg( 'section', 'A' );
 $cse_base_url   = get_permalink( get_queried_object_id() );
 
@@ -32,6 +32,10 @@ $cse_slots = array();
 foreach ( cse_get_timetable( $cse_year, $cse_section ) as $cse_slot ) {
 	$cse_slots[ $cse_slot['day'] . '-' . $cse_slot['period'] ] = $cse_slot;
 }
+
+// Periods saved on a day that is no longer a working day (for example Friday)
+// stay visible, so they can be moved or cleared.
+$cse_grid_days = array_values( array_unique( array_merge( cse_days(), wp_list_pluck( array_values( $cse_slots ), 'day' ) ) ) );
 
 $cse_subjects = cse_subject_lookup();
 ?>
@@ -52,7 +56,7 @@ $cse_subjects = cse_subject_lookup();
 		<div class="cse-form-grid cse-form-grid--filters">
 			<div>
 				<label class="cse-label" for="cse-year">Year</label>
-				<select class="cse-input" id="cse-year" name="year">
+				<select class="cse-input" id="cse-year" name="class_year">
 					<?php for ( $cse_i = 1; $cse_i <= 4; $cse_i++ ) : ?>
 						<option value="<?php echo esc_attr( (string) $cse_i ); ?>" <?php selected( $cse_year, $cse_i ); ?>><?php echo esc_html( cse_year_label( $cse_i ) ); ?></option>
 					<?php endfor; ?>
@@ -75,7 +79,7 @@ $cse_subjects = cse_subject_lookup();
 	</form>
 </div>
 
-<div class="cse-grid cse-grid--2 cse-grid--sidebar">
+<div class="cse-stack">
 	<div class="cse-stack">
 		<div class="cse-card">
 			<div class="cse-card__head">
@@ -99,7 +103,7 @@ $cse_subjects = cse_subject_lookup();
 						</tr>
 					</thead>
 					<tbody>
-						<?php foreach ( cse_days() as $cse_day ) : ?>
+						<?php foreach ( $cse_grid_days as $cse_day ) : ?>
 							<tr>
 								<th><span class="cse-tt__day"><?php echo esc_html( $cse_day ); ?></span></th>
 								<?php foreach ( cse_periods() as $cse_period ) : ?>
@@ -132,13 +136,13 @@ $cse_subjects = cse_subject_lookup();
 		</div>
 	</div>
 
-	<div class="cse-stack">
+	<div class="cse-grid cse-grid--2">
 		<?php if ( $cse_can_manage ) : ?>
 			<div class="cse-card">
 				<div class="cse-card__head">
 					<div>
 						<h2>Assign a period</h2>
-						<p>Existing slots are overwritten</p>
+						<p><?php echo esc_html( cse_year_label( $cse_year ) . ' · Section ' . $cse_section ); ?></p>
 					</div>
 				</div>
 				<form class="cse-card__body cse-stack" style="gap:12px;" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -165,8 +169,9 @@ $cse_subjects = cse_subject_lookup();
 					</div>
 					<div>
 						<label class="cse-label" for="cse-slot-subject">Subject</label>
-						<select class="cse-input" id="cse-slot-subject" name="subject_id">
-							<option value="0">Free period</option>
+						<select class="cse-input" id="cse-slot-subject" name="subject_id" required>
+							<option value="">Select a subject…</option>
+							<option value="0">Free period (clears the slot)</option>
 							<?php foreach ( $cse_subjects as $cse_subject ) : ?>
 								<option value="<?php echo esc_attr( (string) $cse_subject['id'] ); ?>">
 									<?php echo esc_html( $cse_subject['code'] . ' · ' . $cse_subject['name'] ); ?>
@@ -191,9 +196,9 @@ $cse_subjects = cse_subject_lookup();
 				</div>
 			</div>
 			<div class="cse-card__body cse-stack" style="gap:10px;">
-				<p class="cse-muted" style="margin:0;">Periods run 09:00 to 16:20 with a lunch break after period 3.</p>
+				<p class="cse-muted" style="margin:0;">Classes run <?php echo esc_html( cse_days()[0] . ' to ' . cse_days()[ count( cse_days() ) - 1 ] ); ?>, 09:00 to 16:20, with a lunch and prayer break from 12:55 to 13:35.</p>
 				<p class="cse-muted" style="margin:0;">Lab sessions are held in Lab-1, Lab-2 or Lab-3.</p>
-				<p class="cse-muted" style="margin:0;">One slot exists per class, day and period &mdash; saving over a slot replaces it.</p>
+				<p class="cse-muted" style="margin:0;">One slot exists per class, day and period &mdash; saving over a slot replaces it, and choosing &ldquo;Free period&rdquo; clears it.</p>
 			</div>
 		</div>
 	</div>

@@ -60,14 +60,14 @@ function cse_handle_save_attendance() {
 
 	$date = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
 	if ( ! cse_is_valid_date( $date ) ) {
-		cse_finish( array( 'cse_notice' => 'invalid_date' ) );
+		cse_finish( array( 'cse_flash' => 'invalid_date' ) );
 	}
 
 	$student_ids = isset( $_POST['student_id'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['student_id'] ) ) : array();
 	$student_ids = array_values( array_filter( $student_ids ) );
 
 	if ( empty( $student_ids ) ) {
-		cse_finish( array( 'cse_notice' => 'empty' ) );
+		cse_finish( array( 'cse_flash' => 'empty' ) );
 	}
 
 	foreach ( $student_ids as $student_id ) {
@@ -78,8 +78,8 @@ function cse_handle_save_attendance() {
 
 	cse_finish(
 		array(
-			'cse_notice' => 'attendance_saved',
-			'date'       => $date,
+			'cse_flash' => 'attendance_saved',
+			'date'      => $date,
 		)
 	);
 }
@@ -97,7 +97,7 @@ function cse_handle_save_marks() {
 	$subject_id = isset( $_POST['subject_id'] ) ? absint( wp_unslash( $_POST['subject_id'] ) ) : 0;
 	$entry      = cse_get_marks_entry( $subject_id );
 	if ( ! $entry ) {
-		cse_finish( array( 'cse_notice' => 'missing' ) );
+		cse_finish( array( 'cse_flash' => 'missing' ) );
 	}
 
 	$student_ids = isset( $_POST['student_id'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['student_id'] ) ) : array();
@@ -120,8 +120,8 @@ function cse_handle_save_marks() {
 
 	cse_finish(
 		array(
-			'cse_notice' => $saved > 0 ? 'marks_saved' : 'empty',
-			'subject'    => $subject_id,
+			'cse_flash' => $saved > 0 ? 'marks_saved' : 'empty',
+			'subject'   => $subject_id,
 		)
 	);
 }
@@ -140,16 +140,18 @@ function cse_handle_record_fee() {
 	$paid = isset( $_POST['paid'] ) ? (int) wp_unslash( $_POST['paid'] ) : 0;
 
 	if ( ! $id ) {
-		cse_finish( array( 'cse_notice' => 'missing' ) );
+		cse_finish( array( 'cse_flash' => 'missing' ) );
 	}
 
-	cse_record_fee_payment( $id, $paid );
-	cse_finish( array( 'cse_notice' => 'fee_saved' ) );
+	if ( 0 === $paid || ! cse_record_fee_payment( $id, $paid ) ) {
+		cse_finish( array( 'cse_flash' => 'fee_invalid' ) );
+	}
+	cse_finish( array( 'cse_flash' => 'fee_saved' ) );
 }
 add_action( 'admin_post_cse_record_fee', 'cse_handle_record_fee' );
 
 /**
- * Assign or overwrite a timetable period.
+ * Assign, overwrite or free a timetable period.
  *
  * @return void
  */
@@ -160,22 +162,25 @@ function cse_handle_save_slot() {
 	$year    = isset( $_POST['year'] ) ? absint( wp_unslash( $_POST['year'] ) ) : 1;
 	$year    = ( $year >= 1 && $year <= 4 ) ? $year : 1;
 	$section = isset( $_POST['section'] ) ? sanitize_text_field( wp_unslash( $_POST['section'] ) ) : 'A';
-	$day     = isset( $_POST['day'] ) ? sanitize_text_field( wp_unslash( $_POST['day'] ) ) : 'Monday';
+	$day     = isset( $_POST['day'] ) ? sanitize_text_field( wp_unslash( $_POST['day'] ) ) : '';
 	$period  = isset( $_POST['period'] ) ? absint( wp_unslash( $_POST['period'] ) ) : 1;
 	$period  = ( $period >= 1 && $period <= 7 ) ? $period : 1;
 	$subject = isset( $_POST['subject_id'] ) ? absint( wp_unslash( $_POST['subject_id'] ) ) : 0;
 	$room    = isset( $_POST['room'] ) ? sanitize_text_field( wp_unslash( $_POST['room'] ) ) : '';
 
-	if ( ! in_array( $day, cse_days(), true ) ) {
-		$day = 'Monday';
+	if ( ! isset( $_POST['subject_id'] ) || '' === $_POST['subject_id'] ) {
+		$flash = 'slot_invalid';
+	} elseif ( 0 === $subject ) {
+		cse_clear_timetable_period( $year, $section, $day, $period );
+		$flash = 'slot_deleted';
+	} else {
+		$flash = cse_save_timetable_slot( $year, $section, $day, $period, $subject, $room ) ? 'slot_saved' : 'slot_invalid';
 	}
-
-	cse_save_timetable_slot( $year, $section, $day, $period, $subject, $room );
 
 	cse_finish(
 		array(
-			'cse_notice' => 'slot_saved',
-			'year'       => $year,
+			'cse_flash'  => $flash,
+			'class_year' => $year,
 			'section'    => $section,
 		)
 	);
@@ -196,7 +201,7 @@ function cse_handle_delete_slot() {
 		cse_delete_timetable_slot( $id );
 	}
 
-	cse_finish( array( 'cse_notice' => 'slot_deleted' ) );
+	cse_finish( array( 'cse_flash' => 'slot_deleted' ) );
 }
 add_action( 'admin_post_cse_delete_slot', 'cse_handle_delete_slot' );
 
@@ -215,7 +220,7 @@ function cse_handle_create_notice() {
 	$pinned   = isset( $_POST['pinned'] );
 
 	if ( '' === $title || '' === trim( $body ) ) {
-		cse_finish( array( 'cse_notice' => 'missing' ) );
+		cse_finish( array( 'cse_flash' => 'missing' ) );
 	}
 
 	cse_insert_notice(
@@ -227,7 +232,7 @@ function cse_handle_create_notice() {
 		)
 	);
 
-	cse_finish( array( 'cse_notice' => 'notice_saved' ) );
+	cse_finish( array( 'cse_flash' => 'notice_saved' ) );
 }
 add_action( 'admin_post_cse_create_notice', 'cse_handle_create_notice' );
 
@@ -246,7 +251,7 @@ function cse_handle_toggle_notice() {
 		update_post_meta( $id, '_cse_pinned', $pinned ? 0 : 1 );
 	}
 
-	cse_finish( array( 'cse_notice' => 'notice_pinned' ) );
+	cse_finish( array( 'cse_flash' => 'notice_pinned' ) );
 }
 add_action( 'admin_post_cse_toggle_notice', 'cse_handle_toggle_notice' );
 
@@ -264,7 +269,7 @@ function cse_handle_delete_notice() {
 		wp_trash_post( $id );
 	}
 
-	cse_finish( array( 'cse_notice' => 'notice_deleted' ) );
+	cse_finish( array( 'cse_flash' => 'notice_deleted' ) );
 }
 add_action( 'admin_post_cse_delete_notice', 'cse_handle_delete_notice' );
 
@@ -283,12 +288,12 @@ function cse_handle_add_subject() {
 	$year = ( $year >= 1 && $year <= 4 ) ? $year : 1;
 
 	if ( '' === $code || '' === $name ) {
-		cse_finish( array( 'cse_notice' => 'missing' ) );
+		cse_finish( array( 'cse_flash' => 'missing' ) );
 	}
 
 	foreach ( cse_subject_lookup() as $subject ) {
 		if ( strtoupper( $subject['code'] ) === $code ) {
-			cse_finish( array( 'cse_notice' => 'duplicate' ) );
+			cse_finish( array( 'cse_flash' => 'duplicate' ) );
 		}
 	}
 
@@ -303,7 +308,7 @@ function cse_handle_add_subject() {
 		)
 	);
 
-	cse_finish( array( 'cse_notice' => 'subject_saved' ) );
+	cse_finish( array( 'cse_flash' => 'subject_saved' ) );
 }
 add_action( 'admin_post_cse_add_subject', 'cse_handle_add_subject' );
 
@@ -321,6 +326,6 @@ function cse_handle_delete_student() {
 		wp_trash_post( $id );
 	}
 
-	cse_finish( array( 'cse_notice' => 'student_removed' ) );
+	cse_finish( array( 'cse_flash' => 'student_removed' ) );
 }
 add_action( 'admin_post_cse_delete_student', 'cse_handle_delete_student' );
